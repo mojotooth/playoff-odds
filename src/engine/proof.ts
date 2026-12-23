@@ -41,14 +41,18 @@ function* choose<T>(from: T[], k: number, start = 0): Generator<T[]> {
   for (let i = start; i <= from.length - k; i++) for (const rest of choose(from, k - 1, i + 1)) yield [from[i], ...rest];
 }
 
+/** For asking about nights that haven't happened: games counted as played with `voidPoints` to each side, and points the team is given. */
+export interface Suppose { voids?: Game[]; voidPoints?: 0 | 2; bonus?: number }
 interface Shape { spots: number; wild: number }
 
 /**
  * Points-first proof. Every simplification errs toward "open", so a "clinched" or
  * "eliminated" is always true but can come a little later than the league's own call.
  */
-function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape): Status {
+function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape, { voids = [], voidPoints = 0, bonus = 0 }: Suppose = {}): Status {
   const recs = records(allTeams(rules), games);
+  for (const g of voids) for (const t of [g.home, g.away]) { const r = recs.get(t)!; r.gp++; r.pts += voidPoints; if (voidPoints) r.rw++; }
+  recs.get(team)!.pts += bonus;
   const divisions = Object.values(Object.values(rules.conferences).find(c => Object.values(c).some(d => d.includes(team)))!);
   const mine = divisions.find(d => d.includes(team))!.filter(t => t !== team), theirs = divisions.filter(d => !d.includes(team)).flat();
   const left = games.filter(g => !g.outcome), rivals = new Set([...mine, ...theirs]), D = shape.spots, W = shape.wild;
@@ -72,6 +76,8 @@ function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape): Stat
     return assignable(set.map((t, i) => Math.max(0, target.get(t)! - got[i])), shared);
   };
   const [a0, b0, a1, b1] = [already(mine), already(theirs), could(mine), could(theirs)];
+  // Likeliest first, so an open race is recognised at once.
+  a1.sort((x, y) => max(y) - max(x)); b1.sort((x, y) => max(y) - max(x));
   const canMiss = () => {
     for (let x = 0; x <= W; x++) {
       const a = Math.max(0, D + x - a0.length), b = x === W ? 0 : Math.max(0, D + W - x - b0.length);
@@ -87,6 +93,7 @@ function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape): Stat
   const cap = new Map([...rivals].map(t => { const r = recs.get(t)!; return [t, Math.floor((top - r.pts - (winsTie(t) ? 1 : 0)) / 2)]; }));
   const past = (l: TeamId[]) => l.filter(t => cap.get(t)! < 0), loose = (l: TeamId[]) => l.filter(t => cap.get(t)! >= 0 && cap.get(t)! < inner.filter(g => g.home === t || g.away === t).length);
   const [pa, pb, la, lb] = [past(mine), past(theirs), loose(mine), loose(theirs)], pastAll = new Set([...pa, ...pb]);
+  la.sort((x, y) => cap.get(x)! - cap.get(y)!); lb.sort((x, y) => cap.get(x)! - cap.get(y)!);
   const held = (free: TeamId[]): boolean => {
     const f = new Set(free), tight = [...la, ...lb].filter(t => !f.has(t)), at = new Map(tight.map((t, i) => [t, i]));
     // Only games between two tight teams force points on one of them; anyone else can simply win.
@@ -112,6 +119,15 @@ export function playoffStatus(rules: NhlRules, games: Game[], team: TeamId): Sta
   const f = settled(rules, games)?.get(team);
   if (f) return f.undecided ? "open" : f.in ? "clinched" : "eliminated";
   return prove(rules, games, team, { spots: rules.divisionSpots, wild: rules.wildCards });
+}
+
+/** Like playoffStatus, for supposed results whose scores aren't known: never relies on goals. */
+export function supposedStatus(rules: NhlRules, games: Game[], team: TeamId, suppose?: Suppose): Status {
+  if (!suppose && games.every(g => g.outcome)) {
+    const f = finish(rules, records(allTeams(rules), games), games, false).get(team)!;
+    return f.undecided ? "open" : f.in ? "clinched" : "eliminated";
+  }
+  return prove(rules, games, team, { spots: rules.divisionSpots, wild: rules.wildCards }, suppose);
 }
 
 export function divisionStatus(rules: NhlRules, games: Game[], team: TeamId): Status {

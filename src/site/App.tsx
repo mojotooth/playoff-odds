@@ -10,6 +10,10 @@ import { Graph } from "./Graph.tsx";
 import { RootFor } from "./RootFor.tsx";
 import { Standings } from "./Standings.tsx";
 import { BigGames, Points, Spots } from "./TeamDetail.tsx";
+import { Scenarios } from "./Scenarios.tsx";
+import { Finishes } from "./Finishes.tsx";
+import { WhatIf } from "./WhatIf.tsx";
+import { decodePicks } from "./picks.ts";
 import { favorites, load, saveFavorites, type Data } from "./store.ts";
 
 const byCity = (a: TeamId, b: TeamId) => city(a).localeCompare(city(b));
@@ -45,7 +49,7 @@ function Headline({ team, shown, widest, onTeam, children }: { team: TeamId; sho
 }
 
 function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
-  const [favs, setFavs] = useState(() => favorites(file.teams)), [team, setTeam] = useState<TeamId | null>(favs[0] ?? null), [mode, setMode] = useState<Mode>("strength");
+  const [favs, setFavs] = useState(() => favorites(file.teams)), link = useMemo(() => decodePicks(location.search, season.games), []), [team, setTeam] = useState<TeamId | null>(link.team ?? favs[0] ?? null), [mode, setMode] = useState<Mode>("strength");
   const last = file.days.length - 1, [day, setDay] = useState(last);
   const keep = (f: TeamId[]) => { setFavs(f); saveFavorites(f); };
   const conf = useMemo(() => Object.entries(NHL_RULES[season.season].conferences).find(([, c]) => team && Object.values(c).flat().includes(team)), [team]);
@@ -73,16 +77,20 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
       <Graph teams={teams} days={days} total={total} follow={team} day={day} onDay={setDay} />
       <fieldset class="modes"><legend>Odds based on</legend>{([["strength", "Team strength"], ["coin", "Coin flips"]] as const).map(([m, n]) => <label key={m}><input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} />{n}</label>)}</fieldset>
     </div></header>
+    {isNow && today.next && <nav class="w jump" aria-label="On this page">{at(last) === "open" && <a href="#root-for">Root for</a>}<a href="#clinching">Clinching</a><a href="#standings">Standings</a><a href="#what-if">What if</a></nav>}
     <main class="w low">
       {!isNow && <p class="back">You're looking at {longDate(file.days[day].date)}. <button onClick={() => setDay(last)}>Back to today</button></p>}
-      {isNow && today.next && at(last) === "open" && <section><h2>Root for</h2><p class="sub">{longDate(today.next)}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} /></section>}
-      <section><h2>{conf![0]}</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><Standings follow={team} onPick={pick} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
+      {isNow && today.next && at(last) === "open" && <section id="root-for"><h2>Root for</h2><p class="sub">{longDate(today.next)}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} night={today.scenarios[team]} /></section>}
+      {isNow && today.next && <section id="clinching"><h2>Clinching</h2><p class="sub">What {longDate(today.next)} could settle.</p><Scenarios team={team} status={at(last)} now={today.scenarios[team]} games={games} /></section>}
+      <section id="standings"><h2>{conf![0]}</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><Standings follow={team} onPick={pick} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
       {isNow && today.next && <>
+        <section><h2>Every possible finish</h2><Finishes name={conf![0]} follow={team} data={today.finishes[conf![0]]} now={today.modes[mode]} games={games} /></section>
         <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} /></section>
         <section><h2>Points it takes</h2><p class="sub">Finish with this many, get in this often.</p><Points now={now} /></section>
         <section><h2>Biggest games left</h2><p class="sub">The {look.city} games that move the odds most.</p><BigGames team={team} now={now} games={games} /></section>
       </>}
     </main>
+    {isNow && today.next && <WhatIf season={season} teams={teams} team={team} mode={mode} base={today.modes[mode]} link={link} />}
     <footer class="w"><p>Each day's odds come from playing out the rest of the season {isNow ? "50,000" : "10,000 or more"} times. {mode === "strength" ? "Better teams, by goal difference so far, win more often." : "Every game is a coin flip."}</p><p>Scores updated {new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Made by fans. Not affiliated with the NHL or its teams.</p></footer>
   </>;
 }

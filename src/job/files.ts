@@ -1,6 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { Source } from "../data/season.ts";
 import type { Status } from "../engine/proof.ts";
+import type { Finishes } from "../engine/finishes.ts";
+import type { Scenarios } from "../engine/scenarios.ts";
 import type { Spot } from "../engine/rules/nhl.ts";
 import type { Swing } from "../engine/simulate.ts";
 import type { Mode } from "../engine/strength.ts";
@@ -11,7 +13,7 @@ export interface SeasonFile { season: string; games: Game[] }
 export interface OddsDay { date: string; key: string; strength: number[]; coin: number[]; status: Status[] }
 export interface OddsFile { teams: TeamId[]; days: OddsDay[] }
 export interface TeamToday { playoffs: number; spots: Record<Spot, number>; best: number; points: [pts: number, runs: number, made: number][]; swings: Swing[]; own: [gameId: string, win: number, lose: number][] }
-export interface TodayFile { through: string; next: string | null; modes: Record<Mode, Record<TeamId, TeamToday>>; scenarios: null; finishes: null }
+export interface TodayFile { through: string; next: string | null; modes: Record<Mode, Record<TeamId, TeamToday>>; scenarios: Record<TeamId, Scenarios>; finishes: Record<string, Finishes> }
 export interface StatusFile { updatedAt: string; source?: Source; notes?: string[]; problem?: string[] }
 
 export const read = <T>(path: string): T | null => { try { return JSON.parse(readFileSync(path, "utf8")) as T; } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return null; throw e; } };

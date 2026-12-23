@@ -341,7 +341,7 @@ Drop a game only if both teams' possible point ranges miss the range of every te
 
 ## Progress and rulings
 
-- Tasks 1 to 10 done on branch `nhl`. Next: Task 11.
+- Tasks 1 to 10 done on branch `nhl`.
 - Ruling: level teams are ordered by points, then fewer games played (the NHL's wording), not points percentage. Otherwise midseason standings would differ from the league's.
 - Ruling: `Finish` gained `spotUndecided`, and `undecided` is set only when an unbroken tie changes who gets in.
 - Ruling: the exhaustive proof test uses 320 leagues, mostly 1 to 5 games left and ten with 7, to keep the suite quick.
@@ -353,3 +353,9 @@ Drop a game only if both teams' possible point ranges miss the range of every te
 - Ruling: "Biggest games left" comes from the job's own 50,000 runs, not a second run in the browser. More accurate, no wait.
 - Ruling: past days use 10,000 runs per mode, today 50,000.
 - Checked: ESPN's shootout label is "Final/SO". Records, order and playoff teams match the league for 2022-23 to 2025-26.
+- Tasks 11 to 13 done. Next: Task 14 (needs the owner's GitHub).
+- Ruling: a condition is always "X beats Y", "X beats Y in regulation" or "X gets at least a point against Y". No "loses" forms.
+- Ruling: once every finish can be listed, clinching scenarios use that list and are exact. Before then they are proven, and can lag the league by a few days.
+- Ruling: the limit is 4^10 (1,048,576) so ten NHL games fit. Four results per game; overtime and shootout wins are told apart only where a tie depends on it.
+- Ruling: finishes that reach goals are counted as "come down to goals or a shootout". The margin needed isn't shown yet (the spec asks for it).
+- Ruling: tapping a team in "Every possible finish" shows its shortest routes, not all the individual finishes.

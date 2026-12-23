@@ -1,6 +1,8 @@
+import { enumerate, finishes } from "../engine/finishes.ts";
 import { NHL_PARAMS } from "../engine/params.ts";
 import { playoffStatus } from "../engine/proof.ts";
 import { allTeams, type NhlRules } from "../engine/rules/nhl.ts";
+import { scenarios } from "../engine/scenarios.ts";
 import { simulate } from "../engine/simulate.ts";
 import type { Mode } from "../engine/strength.ts";
 import type { Game, TeamId } from "../engine/types.ts";
@@ -52,5 +54,11 @@ export function build(rules: NhlRules, games: Game[], prev: OddsFile | null, tod
     last[m] = teams.map(t => modes[m][t].playoffs); // the graph's last point is the same number shown on the page
   }
   days[days.length - 1] = last;
-  return { odds: { teams, days }, today: { through, next, modes, scenarios: null, finishes: null }, computed };
+  const night: TodayFile["scenarios"] = {}, ends: TodayFile["finishes"] = {};
+  if (next) for (const [name, divisions] of Object.entries(rules.conferences)) {
+    const table = enumerate(rules, state, name);
+    ends[name] = finishes(rules, state, name, table);
+    for (const t of Object.values(divisions).flat()) night[t] = scenarios(rules, state, next, t, table);
+  }
+  return { odds: { teams, days }, today: { through, next, modes, scenarios: night, finishes: ends }, computed };
 }
