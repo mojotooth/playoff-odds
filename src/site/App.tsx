@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { records } from "../engine/record.ts";
 import { NHL_RULES } from "../engine/rules/nhl.ts";
 import type { Mode } from "../engine/strength.ts";
@@ -27,6 +28,22 @@ function lastResult(games: Game[], days: { date: string; odds: number }[], day: 
   return `${shortDate(g.date)}: ${won ? "beat" : "lost to"} ${city(g.home === team ? g.away : g.home)}${how}. ${moved}`;
 }
 
+/** City and odds share one line. If they can't fit at full size, both shrink by the same amount. */
+function Headline({ team, shown, widest, onTeam, children }: { team: TeamId; shown: string; widest: string; onTeam(t: TeamId): void; children: ComponentChildren }) {
+  const row = useRef<HTMLDivElement>(null), name = useRef<HTMLHeadingElement>(null), ghost = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const fit = () => { el.style.setProperty("--fit", "1"); el.style.setProperty("--fit", String(Math.min(1, (el.clientWidth - 16) / (name.current!.scrollWidth + ghost.current!.offsetWidth)))); };
+    fit(); document.fonts?.ready.then(fit);
+    const o = new ResizeObserver(fit); o.observe(el);
+    return () => o.disconnect();
+  }, [team, widest]);
+  return <div class="line" ref={row}>
+    <label class="pick"><h1 ref={name}>{city(team)}</h1><select aria-label="Choose a team" value={team} onChange={e => onTeam(e.currentTarget.value)}>{children}</select></label>
+    <div class="big" id="odds" aria-live="polite">{shown}</div><span class="big ghost" ref={ghost} aria-hidden="true">{widest}</span>
+  </div>;
+}
+
 function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
   const [favs, setFavs] = useState(() => favorites(file.teams)), [team, setTeam] = useState<TeamId | null>(favs[0] ?? null), [mode, setMode] = useState<Mode>("strength");
   const last = file.days.length - 1, [day, setDay] = useState(last);
@@ -41,6 +58,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
   if (!team || !look) return <Picker onPick={t => { keep([t]); setTeam(t); }} />;
 
   const me = teams.indexOf(team), at = (k: number) => file.days[k].status[file.teams.indexOf(team)], p = days[day].odds[me], now = today.modes[mode][team], isNow = day === last, starred = favs.includes(team);
+  const widest = days.map((d, k) => odds(d.odds[me], at(k))).reduce((a, b) => b.length > a.length ? b : a); // sized once, so the text holds steady while the season plays
   const pick = (t: TeamId) => { setTeam(t); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const late = status.problem ? "The last score check found a mismatch, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
   return <>
@@ -48,8 +66,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
       <div class="top"><b>Playoff odds</b><span class="on">NHL</span><span title="Coming in February">MLS soon</span><span title="Coming in spring">NBA soon</span></div>
       {late && <p class="late" role="status">Scores last updated {new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. {late}</p>}
       <div class="head">
-        <label class="pick"><h1>{look.city}</h1><select aria-label="Choose a team" value={team} onChange={e => setTeam(e.currentTarget.value)}>{Object.entries(NHL_RULES[season.season].conferences).map(([c, d]) => <optgroup label={c} key={c}>{Object.values(d).flat().sort(byCity).map(t => <option value={t} key={t}>{city(t)}</option>)}</optgroup>)}</select></label>
-        <div class="big" id="odds" aria-live="polite">{odds(p, at(day))}</div>
+        <Headline team={team} shown={odds(p, at(day))} widest={widest} onTeam={setTeam}>{Object.entries(NHL_RULES[season.season].conferences).map(([c, d]) => <optgroup label={c} key={c}>{Object.values(d).flat().sort(byCity).map(t => <option value={t} key={t}>{city(t)}</option>)}</optgroup>)}</Headline>
         <p id="say">{lastResult(season.games, days.map(d => ({ date: d.date, odds: d.odds[me] })), day, team)}</p>
       </div>
       <div class="chips"><button aria-pressed={starred} onClick={() => keep(starred ? favs.filter(f => f !== team) : [...favs, team])}>{starred ? "★ Following" : "☆ Follow"}</button>{favs.filter(f => f !== team).map(f => <button key={f} onClick={() => setTeam(f)}>{city(f)}</button>)}</div>

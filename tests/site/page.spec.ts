@@ -42,3 +42,15 @@ test("contacts no one else", async ({ page }) => {
   const hosts = new Set<string>(); page.on("request", r => { if (r.url().startsWith("http")) hosts.add(new URL(r.url()).host); });
   await start(page); expect([...hosts]).toEqual(["localhost:4199"]);
 });
+test("city and odds never touch, for any team at any width", async ({ page }) => {
+  await page.route("**/odds.json", async r => { const j = await (await r.fetch()).json(); j.days.at(-1).strength.fill(0.9999); await r.fulfill({ json: j }); });
+  await start(page);
+  for (const width of [320, 360, 390, 430, 700, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const team of await page.getByLabel("Choose a team").locator("option").evaluateAll(o => o.map(x => (x as HTMLOptionElement).value))) {
+      await page.getByLabel("Choose a team").selectOption(team);
+      const m = await page.evaluate(() => new Promise<number[]>(done => requestAnimationFrame(() => requestAnimationFrame(() => { const r = (s: string) => document.querySelector(s)!.getBoundingClientRect(); done([r("#odds").left - r(".pick").right, innerWidth - r("#odds").right, r(".pick").left, parseFloat(getComputedStyle(document.querySelector("h1")!).fontSize)]); }))));
+      expect([width, team, m[0] >= 4, m[1] >= 8, m[2] >= 8, m[3] >= 24]).toEqual([width, team, true, true, true, true]);
+    }
+  }
+});
