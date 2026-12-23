@@ -1,0 +1,15 @@
+export type TeamId = string;
+/** Who won and how: regulation, overtime (O) or shootout (S). */
+export type Outcome = "H" | "HO" | "HS" | "A" | "AO" | "AS";
+export const OUTCOMES: Outcome[] = ["H", "HO", "HS", "A", "AO", "AS"];
+export interface Game {
+  id: string;
+  /** YYYY-MM-DD in the eastern US, as the league lists it. */
+  date: string;
+  home: TeamId;
+  away: TeamId;
+  outcome?: Outcome;
+  homeGoals?: number;
+  awayGoals?: number;
+}
+export interface Rec { gp: number; w: number; l: number; otl: number; pts: number; rw: number; row: number; gf: number; ga: number }
