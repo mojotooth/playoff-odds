@@ -10,4 +10,5 @@ export function odds(p: number, s: Status = "open"): string {
 }
 export const change = (d: number): string => Math.abs(d) < 0.0005 ? "no change" : `${d > 0 ? "up" : "down"} ${(Math.abs(d) * 100).toFixed(1)}`;
 export const shortDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+export const dayDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 export const longDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });

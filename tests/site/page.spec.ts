@@ -54,3 +54,16 @@ test("city and odds never touch, for any team at any width", async ({ page }) =>
     }
   }
 });
+test("arrows move one day, holding keeps going, and the ends hold", async ({ page }) => {
+  await start(page);
+  const date = page.locator(".days b"), slider = page.getByLabel("Day of the season"), back = page.getByRole("button", { name: "Previous day" }), on = page.getByRole("button", { name: "Next day" });
+  const max = Number(await slider.getAttribute("max")), first = await date.textContent();
+  await on.click({ force: true }); await expect(slider).toHaveValue(String(max));
+  await back.click(); await expect(slider).toHaveValue(String(max - 1)); await expect(date).not.toHaveText(first!);
+  await back.click(); await back.click(); await expect(slider).toHaveValue(String(max - 3));
+  await on.focus(); await page.keyboard.press("Enter"); await expect(slider).toHaveValue(String(max - 2));
+  await back.hover(); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
+  const held = Number(await slider.inputValue()); expect(held).toBeLessThan(max - 5);
+  await page.waitForTimeout(400); expect(Number(await slider.inputValue())).toBe(held);
+  await slider.fill("0"); await back.click({ force: true }); await expect(slider).toHaveValue("0");
+});

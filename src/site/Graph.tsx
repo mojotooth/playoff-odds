@@ -1,10 +1,24 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { TeamId } from "../engine/types.ts";
 import { TEAMS } from "./colors.ts";
-import { shortDate } from "./format.ts";
+import { dayDate, shortDate } from "./format.ts";
 
 interface Props { teams: TeamId[]; days: { date: string; odds: number[] }[]; total: number; follow: TeamId; day: number; onDay(i: number): void }
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Tap for one day, hold to keep going. */
+function Step({ by, day, last, onDay }: { by: 1 | -1; day: number; last: number; onDay(i: number): void }) {
+  const now = useRef(day), timer = useRef(0), ran = useRef(false), end = by > 0 ? day >= last : day <= 0;
+  now.current = day;
+  const go = () => { const k = now.current + by; if (k < 0 || k > last) return stop(); now.current = k; onDay(k); };
+  const stop = () => { clearInterval(timer.current); clearTimeout(timer.current); timer.current = 0; };
+  useEffect(() => stop, []);
+  return <button class="step" aria-label={by > 0 ? "Next day" : "Previous day"} aria-disabled={end}
+    onPointerDown={e => { if (e.button) return; ran.current = false; stop(); timer.current = window.setTimeout(() => { ran.current = true; go(); timer.current = window.setInterval(go, 110); }, 400); }}
+    onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()}
+    onClick={() => { stop(); if (!ran.current) go(); ran.current = false; }}>
+    <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d={by > 0 ? "M2 2l10 9-10 9" : "M12 2L2 11l10 9"} fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>;
+}
 
 /** The season on a rink: center ice is 50%, the goal lines are 0 and 100. */
 export function Graph({ teams, days, total, follow, day, onDay }: Props) {
@@ -47,6 +61,7 @@ export function Graph({ teams, days, total, follow, day, onDay }: Props) {
         <text class="tick" x={x + (leftSide ? -10 : 10)} y={y < h / 2 ? h - 54 : 50} text-anchor={leftSide ? "end" : "start"}>{shortDate(days[day].date)}</text>
       </svg>}
     </div>
+    <div class="days"><Step by={-1} day={day} last={last} onDay={k => { stop(); onDay(k); }} /><b aria-live="polite">{dayDate(days[day].date)}</b><Step by={1} day={day} last={last} onDay={k => { stop(); onDay(k); }} /></div>
     <div class="bar"><button onClick={play}>{playing ? "Pause" : "Play season"}</button>
       <input type="range" min="0" max={last} value={day} aria-label="Day of the season" aria-valuetext={shortDate(days[day].date)} onInput={e => { stop(); onDay(Number(e.currentTarget.value)); }} /></div>
   </>;
