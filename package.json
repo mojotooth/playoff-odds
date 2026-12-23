@@ -7,7 +7,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "update": "tsx src/job/update.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
