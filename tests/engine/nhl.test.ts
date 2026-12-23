@@ -47,3 +47,14 @@ test("96-point division third gets in, 98-point fifth misses", () => {
   expect(f.get(atl[5])).toMatchObject({ in: false, spot: "OUT", undecided: false });
   expect([...f.values()].filter(x => x.in)).toHaveLength(16);
 });
+
+test("an unbroken tie is only flagged when it decides something", () => {
+  const rules = NHL_RULES["2026-27"], recs = new Map<string, Rec>(), [atl, met] = [rules.conferences.East.Atlantic, rules.conferences.East.Metropolitan];
+  for (const c of Object.values(rules.conferences)) for (const d of Object.values(c)) d.forEach((t, i) => recs.set(t, R({ pts: 60 - i })));
+  [120, 115, 110, 105, 98, 98, 50, 50].forEach((p, i) => recs.set(atl[i], R({ pts: p })));
+  [104, 97, 96, 95].forEach((p, i) => recs.set(met[i], R({ pts: p })));
+  const f = finish(rules, recs, []);
+  expect([atl[4], atl[5]].map(t => f.get(t)!.undecided)).toEqual([true, true]);
+  expect([atl[6], atl[7], atl[3]].map(t => f.get(t)!.undecided)).toEqual([false, false, false]);
+  expect([...f.values()].filter(x => x.in)).toHaveLength(16);
+});

@@ -336,3 +336,13 @@ Drop a game only if both teams' possible point ranges miss the range of every te
 - [ ] Run once by hand. Confirm the link opens on a phone, the update time is right, and the page is marked `noindex`.
 - [ ] Break the feed address on a branch and confirm the site keeps its last good data and the run reports failure.
 - [ ] Watch two scheduled runs succeed. Commit "Schedule updates and deploy".
+
+---
+
+## Progress and rulings
+
+- Tasks 1 to 4 done on branch `nhl`. Task 5 waits on access to `api-web.nhle.com`.
+- Ruling: level teams are ordered by points, then fewer games played (the NHL's wording), not points percentage. Otherwise midseason standings would differ from the league's.
+- Ruling: `Finish` gained `spotUndecided`, and `undecided` is set only when an unbroken tie changes who gets in.
+- Ruling: the exhaustive proof test uses 320 leagues, mostly 1 to 5 games left and ten with 7, to keep the suite quick.
+- Ruling: in simulations, ties past head-to-head use goals so far, then a random pick. Affects odds only, never "clinched".

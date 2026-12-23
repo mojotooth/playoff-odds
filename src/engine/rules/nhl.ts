@@ -9,7 +9,11 @@ export interface NhlRules {
   conferences: Record<string, Record<string, TeamId[]>>;
 }
 export type Spot = "D1" | "D2" | "D3" | "WC1" | "WC2" | "OUT";
-export interface Finish { in: boolean; spot: Spot; confRank: number; undecided: boolean }
+export interface Finish {
+  in: boolean; spot: Spot; confRank: number;
+  /** The tiebreakers ran out, and it matters: getting in, or the exact spot, isn't settled. */
+  undecided: boolean; spotUndecided: boolean;
+}
 
 const season = (name: string, twelfth: TeamId): NhlRules => ({
   season: name, divisionSpots: 3, wildCards: 2,
@@ -72,17 +76,30 @@ export function rank(teams: TeamId[], recs: Map<TeamId, Rec>, games: Game[]): { 
   return { order: split([...teams], 0), undecided };
 }
 
+/** `lean` nudges one unresolved team up or down, to see whether its tie matters. */
+function place(rules: NhlRules, divisions: TeamId[][], recs: Map<TeamId, Rec>, games: Game[], lean?: { team: TeamId; up: boolean }) {
+  const unresolved = new Set<TeamId>();
+  const ranked = (teams: TeamId[]) => {
+    const list = !lean || !teams.includes(lean.team) ? teams : lean.up ? [lean.team, ...teams.filter(t => t !== lean.team)] : [...teams.filter(t => t !== lean.team), lean.team];
+    const r = rank(list, recs, games); // keeps the given order for teams it can't separate
+    r.undecided.forEach(t => unresolved.add(t));
+    return r.order;
+  };
+  const spots = new Map<TeamId, Spot>(), rest: TeamId[] = [];
+  for (const d of divisions) ranked(d).forEach((t, i) => i < rules.divisionSpots ? spots.set(t, `D${i + 1}` as Spot) : rest.push(t));
+  ranked(rest).forEach((t, i) => spots.set(t, i < rules.wildCards ? `WC${i + 1}` as Spot : "OUT"));
+  return { spots, unresolved, order: ranked(divisions.flat()) };
+}
+
 export function finish(rules: NhlRules, recs: Map<TeamId, Rec>, games: Game[]): Map<TeamId, Finish> {
   const out = new Map<TeamId, Finish>();
-  for (const divisions of Object.values(rules.conferences)) {
-    const undecided = new Set<TeamId>();
-    const ranked = (t: TeamId[]) => { const r = rank(t, recs, games); r.undecided.forEach(x => undecided.add(x)); return r.order; };
-    const spots = new Map<TeamId, Spot>(), rest: TeamId[] = [];
-    for (const d of Object.values(divisions)) ranked(d).forEach((t, i) =>
-      i < rules.divisionSpots ? spots.set(t, `D${i + 1}` as Spot) : rest.push(t));
-    ranked(rest).forEach((t, i) => spots.set(t, i < rules.wildCards ? `WC${i + 1}` as Spot : "OUT"));
-    ranked(Object.values(divisions).flat()).forEach((t, i) =>
-      out.set(t, { in: spots.get(t) !== "OUT", spot: spots.get(t)!, confRank: i + 1, undecided: undecided.has(t) }));
+  for (const c of Object.values(rules.conferences)) {
+    const divisions = Object.values(c), main = place(rules, divisions, recs, games);
+    const others = [...main.unresolved].flatMap(team => [true, false].map(up => place(rules, divisions, recs, games, { team, up }).spots));
+    main.order.forEach((t, i) => {
+      const spot = main.spots.get(t)!, alt = others.map(o => o.get(t)!);
+      out.set(t, { in: spot !== "OUT", spot, confRank: i + 1, undecided: alt.some(x => (x === "OUT") !== (spot === "OUT")), spotUndecided: alt.some(x => x !== spot) });
+    });
   }
   return out;
 }
