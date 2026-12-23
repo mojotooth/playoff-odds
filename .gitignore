@@ -7,3 +7,5 @@ mockup/full.json
 mockup/*.jpg
 mockup/s*.json
 mockup/t.json
+test-results/
+playwright-report/

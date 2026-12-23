@@ -47,6 +47,7 @@ export function build(rules: NhlRules, games: Game[], prev: OddsFile | null, tod
     modes[m] = Object.fromEntries(teams.map((t): [TeamId, TeamToday] => [t, {
       playoffs: round(r.playoffs.get(t)!), spots: Object.fromEntries(Object.entries(r.spots.get(t)!).map(([k, v]) => [k, round(v)])) as TeamToday["spots"], best: round(r.bestRecord.get(t)!),
       points: [...r.byPoints.get(t)!].map(([p, x]) => [p, x.n, x.in]), swings: r.swings.get(t)!.map(s => ({ ...s, ifWin: round(s.ifWin), ifLose: round(s.ifLose) })),
+      own: state.filter(g => !g.outcome && (g.home === t || g.away === t)).map(g => [g.id, ...(r.own.get(g.id)![g.home === t ? "home" : "away"].map(round) as [number, number])]),
     }]));
     last[m] = teams.map(t => modes[m][t].playoffs); // the graph's last point is the same number shown on the page
   }

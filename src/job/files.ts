@@ -10,7 +10,7 @@ export interface SeasonFile { season: string; games: Game[] }
 /** Odds after each day's games. Arrays follow `teams`. `key` marks which results the day was worked out from. */
 export interface OddsDay { date: string; key: string; strength: number[]; coin: number[]; status: Status[] }
 export interface OddsFile { teams: TeamId[]; days: OddsDay[] }
-export interface TeamToday { playoffs: number; spots: Record<Spot, number>; best: number; points: [pts: number, runs: number, made: number][]; swings: Swing[] }
+export interface TeamToday { playoffs: number; spots: Record<Spot, number>; best: number; points: [pts: number, runs: number, made: number][]; swings: Swing[]; own: [gameId: string, win: number, lose: number][] }
 export interface TodayFile { through: string; next: string | null; modes: Record<Mode, Record<TeamId, TeamToday>>; scenarios: null; finishes: null }
 export interface StatusFile { updatedAt: string; source?: Source; notes?: string[]; problem?: string[] }
 

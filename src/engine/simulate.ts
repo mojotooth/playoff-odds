@@ -10,7 +10,10 @@ export interface SimResult {
   spots: Map<TeamId, Record<Spot, number>>;
   bestRecord: Map<TeamId, number>;
   byPoints: Map<TeamId, Map<number, { n: number; in: number }>>;
+  /** Games on `swingDate` that move each team. */
   swings: Map<TeamId, Swing[]>;
+  /** Each unplayed game: how both sides' odds stand after winning or losing it. */
+  own: Map<string, { home: [win: number, lose: number]; away: [win: number, lose: number] }>;
 }
 export interface SimOptions { rules: NhlRules; games: Game[]; mode: Mode; params: Params; runs: number; seed: number; swingDate?: string }
 
@@ -75,6 +78,9 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
   const tonight = left.flatMap((g, i) => g.date === swingDate ? [i] : []), S = tonight.length;
   const homeWins = new Uint32Array(S), inHome = new Uint32Array(S * T), inAway = new Uint32Array(S * T), spot = new Uint8Array(T);
 
+  const ownHW = new Uint32Array(L), hW = new Uint32Array(L), hL = new Uint32Array(L), aW = new Uint32Array(L), aL = new Uint32Array(L);
+  const confOf = new Map(Object.values(rules.conferences).flatMap((c, i) => Object.values(c).flat().map(t => [t, i])));
+
   for (let run = 0; run < runs; run++) {
     key.set(base);
     for (let t = 0; t < T; t++) strength[t] = sd[t] ? mean[t] + sd[t] * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()) : mean[t];
@@ -103,6 +109,10 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
     const level: number[] = [];
     for (let t = 0; t < T; t++) if (key[t] === key[top]) level.push(t);
     best[level.length > 1 ? breakTie(level)[0] : top]++;
+    for (let i = 0; i < L; i++) {
+      const h = spot[home[i]] !== OUT ? 1 : 0, a = spot[away[i]] !== OUT ? 1 : 0;
+      if (result[where[i]] < 3) { ownHW[i]++; hW[i] += h; aL[i] += a; } else { hL[i] += h; aW[i] += a; }
+    }
     for (let s = 0; s < S; s++) {
       const h = result[where[tonight[s]]] < 3, into = h ? inHome : inAway;
       if (h) homeWins[s]++;
@@ -118,11 +128,13 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
     bestRecord: each(t => best[t] / runs),
     byPoints: each(t => { const m = new Map<number, { n: number; in: number }>(); for (let p = 0; p < MAXP; p++) if (ptN[t * MAXP + p]) m.set(p, { n: ptN[t * MAXP + p], in: ptIn[t * MAXP + p] }); return m; }),
     swings: each(t => tonight.flatMap((gi, s): Swing[] => {
-      const n = homeWins[s], m = runs - n;
+      const n = homeWins[s], m = runs - n, g = left[gi];
+      if (confOf.get(g.home) !== confOf.get(teams[t]) && confOf.get(g.away) !== confOf.get(teams[t])) return []; // the other conference can't matter
       if (!n || !m) return [];
       const h = inHome[s * T + t] / n, a = inAway[s * T + t] / m, p = odds.get(teams[t])!, gap = Math.abs(h - a);
-      if (gap < Math.max(MIN_SWING, 2 * Math.sqrt(p * (1 - p) * (1 / n + 1 / m)))) return [];
-      return [{ gameId: left[gi].id, root: h > a ? left[gi].home : left[gi].away, ifWin: Math.max(h, a), ifLose: Math.min(h, a) }];
+      if (gap < Math.max(MIN_SWING, 3 * Math.sqrt(p * (1 - p) * (1 / n + 1 / m)))) return [];
+      return [{ gameId: g.id, root: h > a ? g.home : g.away, ifWin: Math.max(h, a), ifLose: Math.min(h, a) }];
     }).sort((x, y) => y.ifWin - y.ifLose - x.ifWin + x.ifLose)),
+    own: new Map(left.map((g, i) => { const n = Math.max(1, ownHW[i]), m = Math.max(1, runs - ownHW[i]); return [g.id, { home: [hW[i] / n, hL[i] / m], away: [aW[i] / m, aL[i] / n] }]; })),
   };
 }

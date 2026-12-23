@@ -33,6 +33,7 @@ test("one game for one place", () => {
   const r = simulate({ rules: small, games, mode: "coin", params: P, runs: 20000, seed: 1, swingDate: "2026-10-03" });
   expect(Math.abs(r.playoffs.get("X")! - 0.5)).toBeLessThan(0.012);
   expect(r.swings.get("X")![0]).toEqual({ gameId: "3", root: "X", ifWin: 1, ifLose: 0 });
+  expect(r.own.get("3")).toEqual({ home: [1, 0], away: [1, 0] });
 });
 test("fast path agrees with the full rules on finished seasons", () => {
   for (let s = 1; s <= 40; s++) {
