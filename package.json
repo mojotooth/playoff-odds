@@ -10,7 +10,8 @@
     "check": "tsc --noEmit",
     "update": "tsx src/job/update.ts",
     "build": "tsc --noEmit && vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test:site": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

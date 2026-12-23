@@ -1,0 +1,57 @@
+name: Update and publish
+on:
+  schedule: # 11:30 pm and 5:00 am Pacific in winter; an hour later on the clock in summer
+    - cron: "30 7 * * *"
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: github.event_name == 'push'
+        run: npm test
+      # A failed score check still publishes: the page then says its numbers are old. The job is failed at the end.
+      - id: scores
+        run: npm run update
+        continue-on-error: true
+      - name: Save the data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update odds"
+          git pull --rebase origin main
+          git push
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - if: steps.scores.outcome == 'failure'
+        run: |
+          echo "::error::The score check failed. The site kept its last good numbers. See the 'npm run update' step."
+          exit 1
