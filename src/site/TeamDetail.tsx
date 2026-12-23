@@ -1,3 +1,4 @@
+import type { Status } from "../engine/proof.ts";
 import type { TeamToday } from "../job/files.ts";
 import type { Game, TeamId } from "../engine/types.ts";
 import { city } from "./colors.ts";
@@ -7,8 +8,9 @@ import { Range } from "./RootFor.tsx";
 const SPOTS = [["D1", "Wins division"], ["D2", "Second in division"], ["D3", "Third in division"], ["WC1", "First wild card"], ["WC2", "Second wild card"], ["OUT", "Misses"]] as const;
 const MIN_RUNS = 200;
 
-export function Spots({ now }: { now: TeamToday }) {
-  return <div>{SPOTS.map(([k, name]) => <div class="row" key={k}><span>{name}</span><i style={{ "--p": `${now.spots[k] * 100}%` }} /><b>{odds(now.spots[k])}</b></div>)}
+export function Spots({ now, status }: { now: TeamToday; status: Status }) {
+  const proven = (k: string): Status => status === "open" ? "open" : (k === "OUT") === (status === "eliminated") ? (k === "OUT" ? "clinched" : "open") : "eliminated";
+  return <div>{SPOTS.map(([k, name]) => <div class="row" key={k}><span>{name}</span><i style={{ "--p": `${now.spots[k] * 100}%` }} /><b>{odds(now.spots[k], proven(k))}</b></div>)}
     <div class="row"><span>Best record in the league</span><i style={{ "--p": `${now.best * 100}%` }} /><b>{odds(now.best)}</b></div></div>;
 }
 
@@ -24,5 +26,5 @@ export function BigGames({ team, now, games }: { team: TeamId; now: TeamToday; g
   const top = [...now.own].sort((a, b) => b[1] - b[2] - a[1] + a[2]).slice(0, 6);
   if (!top.length) return <p class="sub">No games left.</p>;
   return <div>{top.map(([id, win, lose]) => { const g = games.get(id)!, home = g.home === team;
-    return <div class="g" key={id}><p><strong>{home ? `${city(g.away)} at home` : `at ${city(g.home)}`}</strong><em>{shortDate(g.date)}</em></p><Range lo={lose} hi={win} now={now.playoffs} /><small><span>{odds(lose)} with a loss</span><span>{odds(win)} with a win</span></small></div>; })}</div>;
+    return <div class="g" key={id}><p><strong>{home ? `${city(g.away)} at home` : `at ${city(g.home)}`}</strong><em>{g.tbd ? "Date not set" : shortDate(g.date)}</em></p><Range lo={lose} hi={win} now={now.playoffs} /><small><span>{odds(lose)} with a loss</span><span>{odds(win)} with a win</span></small></div>; })}</div>;
 }

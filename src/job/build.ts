@@ -14,11 +14,11 @@ const MODES: Mode[] = ["strength", "coin"];
 export interface Runs { today: number; past: number }
 
 export const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-export const asOf = (games: Game[], date: string): Game[] => games.map(g => g.date <= date ? g : { id: g.id, date: g.date, home: g.home, away: g.away });
+export const asOf = (games: Game[], date: string): Game[] => games.map(g => g.date <= date ? g : { id: g.id, date: g.date, home: g.home, away: g.away, ...(g.tbd ? { tbd: true as const } : {}) });
 
 /** Last day whose games are all over, looking no further than `today`. */
 export function lastFullDay(games: Game[], today: string): string {
-  const open = games.filter(g => !g.outcome).map(g => g.date).sort()[0];
+  const open = games.filter(g => !g.outcome && !g.tbd).map(g => g.date).sort()[0];
   return open && open <= today ? addDays(open, -1) : today;
 }
 
@@ -29,9 +29,9 @@ function keyOf(games: Game[], date: string): string {
 }
 
 export function build(rules: NhlRules, games: Game[], prev: OddsFile | null, today: string, runs: Runs): { odds: OddsFile; today: TodayFile; computed: number } {
-  const teams = allTeams(rules), start = games[0].date, end = games.at(-1)!.date;
-  const through = [lastFullDay(games, today), end].sort()[0], saved = new Map(prev?.days.map(d => [d.date, d]));
-  const next = games.find(g => g.date > through)?.date ?? null, days: OddsDay[] = [];
+  const teams = allTeams(rules), dated = games.filter(g => !g.tbd), start = dated[0].date, end = games.at(-1)!.date;
+  const through = [[lastFullDay(games, today), end].sort()[0], addDays(start, -1)].sort()[1], saved = new Map(prev?.days.map(d => [d.date, d]));
+  const next = (dated.find(g => g.date > through) ?? games.find(g => !g.outcome))?.date ?? null, days: OddsDay[] = [];
   const run = (state: Game[], mode: Mode, n: number, swingDate?: string) => simulate({ rules, games: state, mode, params: NHL_PARAMS, runs: n, seed: 20261, swingDate });
   const round = (x: number) => Math.round(x * 1e4) / 1e4;
   let computed = 0;
@@ -58,6 +58,8 @@ export function build(rules: NhlRules, games: Game[], prev: OddsFile | null, tod
   if (next) for (const [name, divisions] of Object.entries(rules.conferences)) {
     const table = enumerate(rules, state, name);
     ends[name] = finishes(rules, state, name, table);
+    // Listing every finish can settle a team before the general proof does.
+    for (const [t, f] of Object.entries(ends[name].teams ?? {})) if (f.in === ends[name].total || f.out === ends[name].total) { last.status = [...last.status]; last.status[teams.indexOf(t)] = f.in ? "clinched" : "eliminated"; }
     for (const t of Object.values(divisions).flat()) night[t] = scenarios(rules, state, next, t, table);
   }
   return { odds: { teams, days }, today: { through, next, modes, scenarios: night, finishes: ends }, computed };

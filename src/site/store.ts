@@ -1,10 +1,10 @@
 import type { OddsFile, SeasonFile, StatusFile, TodayFile } from "../job/files.ts";
 import type { TeamId } from "../engine/types.ts";
 export interface Data { season: SeasonFile; odds: OddsFile; today: TodayFile; status: StatusFile }
-export const SEASON = "2026-27";
 export async function load(): Promise<Data> {
-  const get = async (n: string) => { const r = await fetch(`data/nhl/${SEASON}/${n}.json`, { cache: "no-cache" }); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json(); };
-  const [season, odds, today, status] = await Promise.all(["season", "odds", "today", "status"].map(get));
+  const get = async (n: string) => { const r = await fetch(`data/nhl/${n}.json`, { cache: "no-cache" }); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json(); };
+  const now = (await get("current")).season as string;
+  const [season, odds, today, status] = await Promise.all(["season", "odds", "today", "status"].map(n => get(`${now}/${n}`)));
   return { season, odds, today, status };
 }
 // Favorites stay on this device. Storage can be blocked, so every use is guarded.

@@ -124,8 +124,18 @@ export function playoffStatus(rules: NhlRules, games: Game[], team: TeamId): Sta
 /** Like playoffStatus, for supposed results whose scores aren't known: never relies on goals. */
 export function supposedStatus(rules: NhlRules, games: Game[], team: TeamId, suppose?: Suppose): Status {
   if (!suppose && games.every(g => g.outcome)) {
-    const f = finish(rules, records(allTeams(rules), games), games, false).get(team)!;
-    return f.undecided ? "open" : f.in ? "clinched" : "eliminated";
+    // "Overtime" may still end in a shootout, which earns no regulation-or-overtime win. Try both wherever that could split a tie.
+    const recs = records(allTeams(rules), games), level = (a: TeamId, b: TeamId) => a !== b && recs.get(a)!.pts === recs.get(b)!.pts && recs.get(a)!.rw === recs.get(b)!.rw;
+    const winner = (g: Game) => g.outcome![0] === "H" ? g.home : g.away, conf = Object.values(rules.conferences).map(c => Object.values(c).flat()).find(c => c.includes(team))!;
+    const unsure = games.flatMap((g, i) => g.homeGoals === undefined && g.outcome![1] === "O" && conf.includes(winner(g)) && conf.some(t => level(t, winner(g))) ? [i] : []);
+    if (unsure.length > 8) return "open";
+    let seen = 0;
+    for (let v = 0; v < 2 ** unsure.length; v++) {
+      const end = games.map((g, i) => { const k = unsure.indexOf(i); return k >= 0 && v >> k & 1 ? { ...g, outcome: `${g.outcome![0]}S` as Game["outcome"] } : g; });
+      const f = finish(rules, records(allTeams(rules), end), end, false).get(team)!;
+      seen |= f.undecided ? 3 : f.in ? 1 : 2;
+    }
+    return seen === 1 ? "clinched" : seen === 2 ? "eliminated" : "open";
   }
   return prove(rules, games, team, { spots: rules.divisionSpots, wild: rules.wildCards }, suppose);
 }

@@ -40,11 +40,35 @@ function takeBackPoints(games: Game[], published: Published[], teams: TeamId[]):
   return out;
 }
 
-export function reconcile(espn: Game[] | null, nhl: Game[] | null, published: Published[], teams: TeamId[]): Check {
+const place = (g: Game) => `${g.away}@${g.home}`;
+const unplayed = ({ id, home, away }: Game, date: string): Game => ({ id, date, home, away, tbd: true });
+
+/**
+ * Games without a usable date: postponed, stuck for two days without a result, or gone from the feed though the
+ * last good schedule had them. Each is kept only if its teams would otherwise be a game short, so an old entry
+ * left beside its new date isn't counted twice.
+ */
+function settleDates(raw: Game[], today: string, last: Game[]): Game[] {
+  const stale = new Date(Date.parse(today) - 2 * 864e5).toISOString().slice(0, 10), end = [...raw, ...last].reduce((d, g) => g.date > d ? g.date : d, "");
+  const waits = (g: Game) => !g.outcome && (g.tbd || g.date <= stale), dated = raw.filter(g => !waits(g)), waiting = raw.filter(waits);
+  const have = new Map<string, number>(), count = new Map<TeamId, number>(), add = (g: Game) => { have.set(place(g), (have.get(place(g)) ?? 0) + 1); for (const t of [g.home, g.away]) count.set(t, (count.get(t) ?? 0) + 1); };
+  raw.filter(g => !waits(g)).forEach(add);
+  const had = new Map<string, Game[]>();
+  for (const g of last) had.set(place(g), [...had.get(place(g)) ?? [], g]);
+  const lost = [...had].flatMap(([k, l]) => l.slice((have.get(k) ?? 0) + waiting.filter(g => place(g) === k).length));
+  const full = Math.max(0, ...count.values(), ...[...new Set(last.flatMap(g => [g.home, g.away]))].map(t => last.filter(g => g.home === t || g.away === t).length));
+  const kept: Game[] = [];
+  for (const g of [...waiting, ...lost]) if ((count.get(g.home) ?? 0) < full && (count.get(g.away) ?? 0) < full) { add(g); kept.push(unplayed(g, end)); }
+  return [...dated, ...kept];
+}
+
+export interface Known { today?: string; last?: Game[] }
+export function reconcile(espn: Game[] | null, nhl: Game[] | null, published: Published[], teams: TeamId[], { today = "2000-01-01", last = [] }: Known = {}): Check {
+  const forfeits = new Set(last.filter(g => g.lostPoint).map(g => g.date + place(g)));
   const problems: string[] = [];
   for (const [source, raw] of [["espn", espn], ["nhl", nhl]] as [Source, Game[] | null][]) {
     if (!raw) { problems.push(`${source}: no data`); continue; }
-    const games = takeBackPoints(withIds(raw), published, teams);
+    const games = takeBackPoints(withIds(settleDates(raw, today, last)).map(g => forfeits.has(g.date + place(g)) && g.outcome?.[1] === "O" ? { ...g, lostPoint: true as const } : g), published, teams);
     const count = new Map(teams.map(t => [t, 0]));
     for (const g of games) for (const t of [g.home, g.away]) count.set(t, count.get(t)! + 1);
     const lengths = [...new Set(count.values())];

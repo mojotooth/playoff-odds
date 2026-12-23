@@ -11,6 +11,8 @@ export interface Game {
   outcome?: Outcome;
   /** The overtime loser had pulled its goalie, so it forfeits the point and takes a plain loss. */
   lostPoint?: true;
+  /** Postponed, or stuck without a result: `date` is only the season's last day until a real one is set. */
+  tbd?: true;
   homeGoals?: number;
   awayGoals?: number;
 }

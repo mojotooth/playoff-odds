@@ -359,3 +359,11 @@ Drop a game only if both teams' possible point ranges miss the range of every te
 - Ruling: the limit is 4^10 (1,048,576) so ten NHL games fit. Four results per game; overtime and shootout wins are told apart only where a tie depends on it.
 - Ruling: finishes that reach goals are counted as "come down to goals or a shootout". The margin needed isn't shown yet (the spec asks for it).
 - Ruling: tapping a team in "Every possible finish" shows its shortest routes, not all the individual finishes.
+
+## Independent review (December 23, 2026)
+
+No false clinching or elimination call in 567,600 brute-forced endings. Fixed, each with a test that failed first: postponed or missing games froze the site; an old game without a result stopped its clock; a picked overtime win could decide a tie that a shootout wouldn't; the page broke between seasons. Also fixed: forfeited points moving between games, picks changing team ratings, settled teams shown as open, half-finished nights, error wording, and links that lost their odds mode or season.
+
+- Ruling: a game without a usable date is held on the season's last day and marked `tbd`. A game that is never replayed leaves its race open; the season would need a rule for uneven schedules.
+- Ruling: the job and site change seasons on September 15, once that season's rules exist.
+- Deferred: standings are sorted by odds, not the league's order (the spec says league's order). The goal margin needed isn't shown. When three teams tie and one separates, head-to-head does not restart for the other two; the league's wording hasn't been checked. A rescheduled game can swap the "-1" and "-2" in a shared link.

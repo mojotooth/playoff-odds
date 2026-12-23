@@ -28,6 +28,6 @@ ESPN's public scoreboard, checked against the NHL's own feed, which also stands 
 
 ## A new season
 
-Add its divisions to `src/engine/rules/nhl.ts` and change `SEASON` in `src/site/store.ts`.
+Add its divisions to `NHL_RULES` in `src/engine/rules/nhl.ts`. The job and the site switch to it on September 15. Until its rules are there, they keep showing the finished season.
 
 The design and build plan are in `docs/superpowers`.

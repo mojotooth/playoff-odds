@@ -21,11 +21,12 @@ export function scenarios(rules: NhlRules, games: Game[], date: string, team: Te
   let magic: number | null = null;
   if (left && left <= 41 && reach(2 * left)) { let lo = 0, hi = 2 * left; while (hi - lo > 1) { const m = lo + hi >> 1; if (reach(m)) hi = m; else lo = m; } magic = hi; }
 
-  const tonight = games.filter(g => g.date === date && !g.outcome && (inConf.has(g.home) || inConf.has(g.away)) && (!table || table.games.includes(g)));
+  const tonight = games.filter(g => g.date === date && !g.outcome && !g.tbd && (inConf.has(g.home) || inConf.has(g.away)) && (!table || table.games.includes(g)));
   const mine = tonight.find(g => g.home === team || g.away === team), others = tonight.filter(g => g !== mine);
   if (table) {
     const all = tonight.flatMap(g => conditionsFor(g));
-    return { clinch: smallest(all, s => table.holds(s, table.made.get(team)!), 4), eliminate: smallest(all, s => table.holds(s, table.missed.get(team)!), 4), magic };
+    const sets = (bits: Uint32Array) => { const l = smallest(all, s => table.holds(s, bits), 4); return l.some(s => !s.length) ? [] : l; }; // an empty set means it's already settled
+    return { clinch: sets(table.made.get(team)!), eliminate: sets(table.missed.get(team)!), magic };
   }
 
   const byId = new Map(games.map(g => [g.id, g]));

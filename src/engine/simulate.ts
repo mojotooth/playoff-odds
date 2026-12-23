@@ -1,4 +1,5 @@
 import { fastLeague, OUT, PT } from "./fast.ts";
+import { records } from "./record.ts";
 import { rng } from "./rng.ts";
 import type { NhlRules, Spot } from "./rules/nhl.ts";
 import { ratings, type Mode, type Params } from "./strength.ts";
@@ -13,6 +14,8 @@ export interface SimResult {
   /** Games on `swingDate` that move each team. */
   swings: Map<TeamId, Swing[]>;
   /** Each unplayed game: how both sides' odds stand after winning or losing it. */
+  /** What the run took each team's strength to be. */
+  ratings: Map<TeamId, { mean: number; sd: number }>;
   own: Map<string, { home: [win: number, lose: number]; away: [win: number, lose: number] }>;
 }
 export interface SimOptions { rules: NhlRules; games: Game[]; mode: Mode; params: Params; runs: number; seed: number; swingDate?: string }
@@ -28,18 +31,18 @@ const MIN_SWING = 0.005;
 export function simulate({ rules, games, mode, params, runs, seed, swingDate }: SimOptions): SimResult {
   const rand = rng(seed);
   let goals: number[] = [];
-  const { teams, T, id, recs, start, at, result, base, key, winAdd, breakTie, place, conferences } = fastLeague(rules, games, tied => {
+  const { teams, T, id, start, at, result, base, key, winAdd, breakTie, place, conferences } = fastLeague(rules, games, tied => {
     const coin = new Map(tied.map(t => [t, rand()]));
     return (a, b) => goals[b] - goals[a] || coin.get(b)! - coin.get(a)!;
   });
   goals = start.map(r => (r.gf - r.ga) * 10000 + r.gf);
-  const rated = ratings(mode, recs, params), mean = teams.map(t => rated.get(t)!.mean), sd = teams.map(t => rated.get(t)!.sd), strength = new Float64Array(T);
+  const rated = ratings(mode, records(teams, games.filter(g => g.homeGoals !== undefined || !g.outcome)), params), mean = teams.map(t => rated.get(t)!.mean), sd = teams.map(t => rated.get(t)!.sd), strength = new Float64Array(T);
   const edge = mode === "coin" ? 0 : params.homeEdge, regShare = 1 - params.otRate, otShare = 1 - params.otRate * params.soShare;
   const left = games.filter(g => !g.outcome), L = left.length;
   const home = Uint8Array.from(left, g => id.get(g.home)!), away = Uint8Array.from(left, g => id.get(g.away)!), where = Uint16Array.from(left, g => at.get(g)!);
 
   const spotCount = new Uint32Array(T * 6), best = new Uint32Array(T), ptN = new Uint32Array(T * MAXP), ptIn = new Uint32Array(T * MAXP);
-  const tonight = left.flatMap((g, i) => g.date === swingDate ? [i] : []), S = tonight.length;
+  const tonight = left.flatMap((g, i) => g.date === swingDate && !g.tbd ? [i] : []), S = tonight.length;
   const homeWins = new Uint32Array(S), inHome = new Uint32Array(S * T), inAway = new Uint32Array(S * T), spot = new Uint8Array(T);
 
   const ownHW = new Uint32Array(L), hW = new Uint32Array(L), hL = new Uint32Array(L), aW = new Uint32Array(L), aL = new Uint32Array(L);
@@ -80,7 +83,7 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
   const each = <V>(f: (t: number) => V) => new Map(teams.map((name, t) => [name, f(t)]));
   const odds = each(t => 1 - spotCount[t * 6 + OUT] / runs);
   return {
-    playoffs: odds,
+    playoffs: odds, ratings: rated,
     spots: each(t => Object.fromEntries(SPOTS.map((s, i) => [s, spotCount[t * 6 + i] / runs])) as Record<Spot, number>),
     bestRecord: each(t => best[t] / runs),
     byPoints: each(t => { const m = new Map<number, { n: number; in: number }>(); for (let p = 0; p < MAXP; p++) if (ptN[t * MAXP + p]) m.set(p, { n: ptN[t * MAXP + p], in: ptIn[t * MAXP + p] }); return m; }),

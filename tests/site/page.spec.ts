@@ -67,3 +67,11 @@ test("arrows move one day, holding keeps going, and the ends hold", async ({ pag
   await page.waitForTimeout(400); expect(Number(await slider.inputValue())).toBe(held);
   await slider.fill("0"); await back.click({ force: true }); await expect(slider).toHaveValue("0");
 });
+test("before opening night the page still works", async ({ page }) => {
+  const get = async (n: string) => (await page.request.get(`/data/nhl/2026-27/${n}.json`)).json(), odds = await get("odds"), today = await get("today"), season = await get("season");
+  odds.days.length = 1; today.through = odds.days[0].date; today.next = season.games[0].date;
+  season.games = season.games.map(({ outcome, homeGoals, awayGoals, ...g }: any) => g);
+  await page.route("**/odds.json", r => r.fulfill({ json: odds })); await page.route("**/today.json", r => r.fulfill({ json: today })); await page.route("**/season.json", r => r.fulfill({ json: season }));
+  const errors: string[] = []; page.on("pageerror", e => errors.push(e.message));
+  await start(page); await expect(page.getByText("every team is level")).toBeVisible(); expect(errors).toEqual([]);
+});

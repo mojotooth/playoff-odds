@@ -20,7 +20,7 @@ export function parseEspnDay(json: unknown, teams: Set<TeamId>): Game[] {
     const game: Game = { id: e.id, date: easternDate(e.date), home: code(h.team.abbreviation), away: code(a.team.abbreviation) };
     if (!teams.has(game.home) || !teams.has(game.away)) return []; // all-star style events
     const { name, completed, detail } = e.status.type;
-    if (/POSTPONED|CANCELED/.test(name)) return [];
+    if (/POSTPONED|CANCELED|SUSPENDED/.test(name)) return [{ ...game, tbd: true }];
     if (!completed) return [game];
     const how = DETAIL[detail as keyof typeof DETAIL], hg = Number(h.score), ag = Number(a.score);
     if (!how || !(hg !== ag)) throw new Error(`ESPN game ${e.id} (${game.away} at ${game.home}, ${game.date}) is final but reads "${detail}" ${ag}-${hg}`);
@@ -33,11 +33,11 @@ const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).to
 /** Reads one day at a time. Finished days in `known` are reused, except the last few in case of corrections. */
 export async function fetchEspnSeason(from: string, to: string, known: Game[], today: string, teams: Set<TeamId>): Promise<Game[]> {
   const settled = new Set(known.map(g => g.date)), recent = addDays(today, -4), soon = addDays(today, 14);
-  for (const g of known) if (!g.outcome && g.date < today) settled.delete(g.date);
+  for (const g of known) if (g.tbd || !g.outcome && g.date < today) settled.delete(g.date);
   const found = new Map<string, Game>();
   for (let d = from; d <= to; d = addDays(d, 1)) {
     if (known.length && (d < recent || d > soon) && (settled.has(d) || !known.some(g => g.date === d))) {
-      for (const g of known) if (g.date === d) found.set(`k${g.id}`, g);
+      for (const g of known) if (g.date === d && !g.tbd) found.set(`k${g.id}`, g);
       continue;
     }
     for (const g of parseEspnDay(await getJson(`${SITE}/site/v2/sports/hockey/nhl/scoreboard?dates=${d.replaceAll("-", "")}`), teams)) found.set(g.id, g);

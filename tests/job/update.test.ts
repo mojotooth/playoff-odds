@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { withIds } from "../../src/data/season.ts";
 import { addDays, asOf, lastFullDay } from "../../src/job/build.ts";
 import type { OddsFile, StatusFile, TodayFile } from "../../src/job/files.ts";
-import { save } from "../../src/job/update.ts";
+import { currentSeason, save } from "../../src/job/update.ts";
 import { NHL_RULES } from "../../src/engine/rules/nhl.ts";
 import { sampleSeason } from "../sample.ts";
 const S = "2026-27", all = withIds(sampleSeason(NHL_RULES[S], 6, 1)), R = { today: 300, past: 60 }, dir = () => mkdtempSync(`${tmpdir()}/odds-`);
@@ -48,4 +48,21 @@ test("a finished season has no next game", () => {
   expect(t.next).toBeNull();
   expect(o.days.at(-1)!.date).toBe(all.at(-1)!.date);
   expect(o.days.at(-1)!.strength.every(x => x === 0 || x === 1)).toBe(true);
+});
+
+// --- from the independent review
+const blank = asOf(all, "2026-01-01");
+test("before opening night there is still a first day to show", () => {
+  const d = dir(); save(d, S, ok(blank), "2026-08-15", "t", R);
+  const o = JSON.parse(load(d).odds) as OddsFile, t = JSON.parse(load(d).today) as TodayFile;
+  expect(o.days.map(x => x.date)).toEqual([addDays(all[0].date, -1)]);
+  expect(t.next).toBe(all[0].date);
+});
+test("the season changes in mid-September, and only once its rules exist", () => {
+  expect(["2026-12-23", "2027-04-10", "2027-08-20", "2027-09-20", "2026-09-10", "2026-09-15"].map(currentSeason)).toEqual(["2026-27", "2026-27", "2026-27", "2026-27", "2025-26", "2026-27"]);
+});
+test("results from a night still in progress wait for the rest of it", () => {
+  const tonight = games.filter(g => g.date === day), part = games.map(g => g.id === tonight[0].id ? { ...g, outcome: undefined, homeGoals: undefined, awayGoals: undefined } : g), d = dir();
+  save(d, S, ok(part), day, "t", R);
+  expect((JSON.parse(load(d).season).games as typeof games).filter(g => g.date === day && g.outcome)).toEqual([]);
 });

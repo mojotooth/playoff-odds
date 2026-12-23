@@ -50,3 +50,10 @@ test("random numbers are uniform enough", () => {
   const r = rng(3); let s = 0; for (let i = 0; i < 1e5; i++) { const v = r(); expect(v < 1 && v >= 0).toBe(true); s += v; }
   expect(Math.abs(s / 1e5 - 0.5)).toBeLessThan(0.005);
 });
+
+test("picks count in the standings but don't change how good teams look", () => {
+  const next = mid.filter(g => !g.outcome && (g.home === "CAR" || g.away === "CAR")).slice(0, 20), ids = new Set(next.map(g => g.id));
+  const picked = mid.map(g => ids.has(g.id) ? { ...g, outcome: (g.home === "CAR" ? "H" : "A") as "H" | "A" } : g);
+  const a = simulate({ rules, games: mid, mode: "strength", params: P, runs: 1, seed: 1 }).ratings, b = simulate({ rules, games: picked, mode: "strength", params: P, runs: 1, seed: 1 }).ratings;
+  expect(b).toEqual(a);
+});

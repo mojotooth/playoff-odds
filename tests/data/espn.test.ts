@@ -13,9 +13,9 @@ test("regulation, overtime and shootout, with NHL team codes and eastern dates",
   expect(find("20261219", "UTA", "EDM")).toMatchObject({ outcome: "HO", homeGoals: 3, awayGoals: 2 });
 });
 const tweak = (f: (e: any) => void) => { const j = day("20261222"); f(j.events[0]); return parseEspnDay({ events: [j.events[0]] }, teams); };
-test("preseason, postponed and all-star games are left out", () => {
+test("preseason and all-star games are left out, postponed ones wait", () => {
   expect(tweak(e => { e.season.type = 1; })).toEqual([]);
-  expect(tweak(e => { e.status.type = { name: "STATUS_POSTPONED", completed: false, detail: "Postponed" }; })).toEqual([]);
+  expect(tweak(e => { e.status.type = { name: "STATUS_POSTPONED", completed: false, detail: "Postponed" }; })).toMatchObject([{ tbd: true }]);
   expect(tweak(e => { e.competitions[0].competitors[0].team.abbreviation = "ASG"; })).toEqual([]);
 });
 test("a game in progress has no result yet", () => expect(tweak(e => { e.status.type = { name: "STATUS_IN_PROGRESS", completed: false, detail: "2nd" }; })[0].outcome).toBeUndefined());

@@ -14,8 +14,9 @@ export function outcomeOf(home: number, away: number, how: "REG" | "OT" | "SO"):
 
 export function parseNhlSchedule(json: unknown): Game[] {
   return (json as RawSchedule).gameWeek.flatMap(d => d.games.flatMap((g): Game[] => {
-    if (g.gameType !== 2 || g.gameScheduleState === "CNCL" || g.gameScheduleState === "PPD") return [];
+    if (g.gameType !== 2) return [];
     const game: Game = { id: String(g.id), date: d.date, home: g.homeTeam.abbrev, away: g.awayTeam.abbrev };
+    if (["PPD", "CNCL", "SUSP"].includes(g.gameScheduleState)) return [{ ...game, tbd: true }];
     if (g.gameState !== "OFF" && g.gameState !== "FINAL") return [game];
     const how = g.gameOutcome?.lastPeriodType, h = g.homeTeam.score, a = g.awayTeam.score;
     if (h === undefined || a === undefined || h === a || (how !== "REG" && how !== "OT" && how !== "SO")) throw new Error(`NHL game ${g.id} is final but has no usable result`);

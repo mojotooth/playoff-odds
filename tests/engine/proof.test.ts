@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { divisionStatus, playoffStatus } from "../../src/engine/proof.ts";
+import { divisionStatus, playoffStatus, supposedStatus } from "../../src/engine/proof.ts";
 import { records } from "../../src/engine/record.ts";
 import { rng } from "../../src/engine/rng.ts";
 import { allTeams, finish, NHL_RULES, type NhlRules } from "../../src/engine/rules/nhl.ts";
@@ -71,4 +71,21 @@ test("a full league check is quick late in the season", () => {
   for (const x of allTeams(r)) playoffStatus(r, games, x);
   const ms = performance.now() - t; console.log(`32 teams: ${ms.toFixed(0)} ms`);
   expect(ms).toBeLessThan(3000);
+});
+
+test("a picked overtime win isn't credited as one when a shootout would change the answer", () => {
+  // From the review: with every game filled in, regulation-plus-overtime wins break the tie, and a shootout doesn't count as one.
+  const r = rng(5), rules = small(1, 1), teams = allTeams(rules), so = (o: Outcome) => `${o[0]}S` as Outcome; let differed = 0;
+  for (let k = 0; k < 1500; k++) {
+    const all: Outcome[] = ["H", "HO", "HO", "HS", "A", "AO", "AO", "AS"];
+    const games = Array.from({ length: 24 }, (_, i) => { const a = Math.floor(r() * 8), b = (a + 1 + Math.floor(r() * 7)) % 8; return g(teams[a], teams[b], all[Math.floor(r() * 8)]); });
+    const picks = [22, 23], state = games.map((x, i) => picks.includes(i) ? { ...x, outcome: (["HO", "AO"] as Outcome[])[Math.floor(r() * 2)], homeGoals: undefined, awayGoals: undefined } : x);
+    for (const t of teams) {
+      const s = supposedStatus(rules, state, t), ends = [0, 1, 2, 3].map(v => { const e = state.map((x, i) => i >= 22 && v >> (i - 22) & 1 ? { ...x, outcome: so(x.outcome!) } : x); return finish(rules, records(teams, e), e, false).get(t)!; });
+      const truth = ends.every(e => e.in && !e.undecided) ? "clinched" : ends.every(e => !e.in && !e.undecided) ? "eliminated" : "open";
+      if (new Set(ends.map(e => `${e.in}${e.undecided}`)).size > 1) differed++;
+      expect([k, t, s]).toEqual([k, t, truth]);
+    }
+  }
+  expect(differed).toBeGreaterThan(0);
 });

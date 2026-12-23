@@ -49,7 +49,7 @@ function Headline({ team, shown, widest, onTeam, children }: { team: TeamId; sho
 }
 
 function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
-  const [favs, setFavs] = useState(() => favorites(file.teams)), link = useMemo(() => decodePicks(location.search, season.games), []), [team, setTeam] = useState<TeamId | null>(link.team ?? favs[0] ?? null), [mode, setMode] = useState<Mode>("strength");
+  const [favs, setFavs] = useState(() => favorites(file.teams)), link = useMemo(() => decodePicks(location.search, season.games, season.season), []), [team, setTeam] = useState<TeamId | null>(link.team ?? favs[0] ?? null), [mode, setMode] = useState<Mode>(link.mode ?? "strength");
   const last = file.days.length - 1, [day, setDay] = useState(last);
   const keep = (f: TeamId[]) => { setFavs(f); saveFavorites(f); };
   const conf = useMemo(() => Object.entries(NHL_RULES[season.season].conferences).find(([, c]) => team && Object.values(c).flat().includes(team)), [team]);
@@ -64,7 +64,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
   const me = teams.indexOf(team), at = (k: number) => file.days[k].status[file.teams.indexOf(team)], p = days[day].odds[me], now = today.modes[mode][team], isNow = day === last, starred = favs.includes(team);
   const widest = days.map((d, k) => odds(d.odds[me], at(k))).reduce((a, b) => b.length > a.length ? b : a); // sized once, so the text holds steady while the season plays
   const pick = (t: TeamId) => { setTeam(t); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
-  const late = status.problem ? "The last score check found a mismatch, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
+  const late = status.problem ? "The latest scores couldn't be confirmed, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
   return <>
     <header class="arena"><div class="w">
       <div class="top"><b>Playoff odds</b><span class="on">NHL</span><span title="Coming in February">MLS soon</span><span title="Coming in spring">NBA soon</span></div>
@@ -85,7 +85,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
       <section id="standings"><h2>{conf![0]}</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><Standings follow={team} onPick={pick} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
       {isNow && today.next && <>
         <section><h2>Every possible finish</h2><Finishes name={conf![0]} follow={team} data={today.finishes[conf![0]]} now={today.modes[mode]} games={games} /></section>
-        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} /></section>
+        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} /></section>
         <section><h2>Points it takes</h2><p class="sub">Finish with this many, get in this often.</p><Points now={now} /></section>
         <section><h2>Biggest games left</h2><p class="sub">The {look.city} games that move the odds most.</p><BigGames team={team} now={now} games={games} /></section>
       </>}
