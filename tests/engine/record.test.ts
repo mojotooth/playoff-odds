@@ -22,3 +22,8 @@ test("unplayed game changes nothing", () => {
   const [x] = rec(one(undefined));
   expect(x).toEqual({ gp: 0, w: 0, l: 0, otl: 0, pts: 0, rw: 0, row: 0, gf: 0, ga: 0 });
 });
+test("an overtime loss with the goalie pulled earns nothing", () => {
+  const [x, y] = rec([{ ...one("AO", 1, 2)[0], lostPoint: true }]);
+  expect(x).toMatchObject({ pts: 0, l: 1, otl: 0 });
+  expect(y).toMatchObject({ pts: 2, row: 1, rw: 0 });
+});

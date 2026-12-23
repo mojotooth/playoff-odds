@@ -11,7 +11,7 @@ export function records(teams: TeamId[], games: Game[]): Map<TeamId, Rec> {
     win.w++; win.pts += 2;
     if (!how) win.rw++;
     if (how !== "S") win.row++;
-    if (how) { lose.otl++; lose.pts++; } else lose.l++;
+    if (how && !g.lostPoint) { lose.otl++; lose.pts++; } else lose.l++;
     const hg = g.homeGoals ?? 0, ag = g.awayGoals ?? 0;
     h.gf += hg; h.ga += ag; a.gf += ag; a.ga += hg;
   }

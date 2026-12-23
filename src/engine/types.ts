@@ -9,6 +9,8 @@ export interface Game {
   home: TeamId;
   away: TeamId;
   outcome?: Outcome;
+  /** The overtime loser had pulled its goalie, so it forfeits the point and takes a plain loss. */
+  lostPoint?: true;
   homeGoals?: number;
   awayGoals?: number;
 }

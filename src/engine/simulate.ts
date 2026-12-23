@@ -1,7 +1,7 @@
 import { records } from "./record.ts";
 import { rng } from "./rng.ts";
 import { allTeams, countedMeetings, type NhlRules, type Spot } from "./rules/nhl.ts";
-import { chances, type Mode, type Params } from "./strength.ts";
+import { ratings, type Mode, type Params } from "./strength.ts";
 import { OUTCOMES, type Game, type TeamId } from "./types.ts";
 
 export interface Swing { gameId: string; root: TeamId; ifWin: number; ifLose: number }
@@ -25,13 +25,13 @@ const MIN_SWING = 0.005;
 export function simulate({ rules, games, mode, params, runs, seed, swingDate }: SimOptions): SimResult {
   const teams = allTeams(rules), T = teams.length, id = new Map(teams.map((t, i) => [t, i])), rand = rng(seed);
   const recs = records(teams, games), start = teams.map(t => recs.get(t)!);
-  const chance = chances(mode, recs, params);
+  const rated = ratings(mode, recs, params), mean = teams.map(t => rated.get(t)!.mean), sd = teams.map(t => rated.get(t)!.sd), strength = new Float64Array(T);
+  const edge = mode === "coin" ? 0 : params.homeEdge, regShare = 1 - params.otRate, otShare = 1 - params.otRate * params.soShare;
   const at = new Map(games.map((g, i) => [g, i]));
   const result = Uint8Array.from(games, g => g.outcome ? OUTCOMES.indexOf(g.outcome) : 0);
+  const forfeited = Uint8Array.from(games, g => g.lostPoint ? 1 : 0);
   const left = games.filter(g => !g.outcome), L = left.length;
   const home = Uint8Array.from(left, g => id.get(g.home)!), away = Uint8Array.from(left, g => id.get(g.away)!), where = Uint16Array.from(left, g => at.get(g)!);
-  const cut = new Float64Array(L * 5);
-  left.forEach((g, i) => { const c = chance(g); let s = 0; for (let k = 0; k < 5; k++) cut[i * 5 + k] = s += c[OUTCOMES[k]]; });
 
   // One sortable number per team: points, regulation wins, ROW, wins. Seven bits is enough for up to 127 games.
   const PT = 2 ** 21, RW = 2 ** 14, ROW = 2 ** 7;
@@ -52,7 +52,7 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
       let p = 0, n = 0;
       for (const b of tied) if (a !== b) for (const m of meet(a, b)) {
         const o = result[m >> 1], aHome = ((m & 1) === 1) === (a < b), won = (o < 3) === aHome;
-        n++; p += won ? 2 : o % 3 ? 1 : 0;
+        n++; p += won ? 2 : o % 3 && !forfeited[m >> 1] ? 1 : 0;
       }
       share.set(a, tied.length === 2 ? p : n ? p / n : 0);
     }
@@ -77,9 +77,10 @@ export function simulate({ rules, games, mode, params, runs, seed, swingDate }: 
 
   for (let run = 0; run < runs; run++) {
     key.set(base);
-    for (let i = 0, c = 0; i < L; i++, c += 5) {
-      const u = rand();
-      const o = u < cut[c] ? 0 : u >= cut[c + 2] ? (u < cut[c + 3] ? 3 : u < cut[c + 4] ? 4 : 5) : u < cut[c + 1] ? 1 : 2;
+    for (let t = 0; t < T; t++) strength[t] = sd[t] ? mean[t] + sd[t] * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()) : mean[t];
+    for (let i = 0; i < L; i++) {
+      const u = rand(), p = 1 / (1 + Math.exp(strength[away[i]] - strength[home[i]] - edge)), h = u < p, x = h ? u / p : (u - p) / (1 - p);
+      const o = (h ? 0 : 3) + (x < regShare ? 0 : x < otShare ? 1 : 2);
       result[where[i]] = o;
       const how = o % 3, w = o < 3 ? home[i] : away[i];
       key[w] += winAdd[how];

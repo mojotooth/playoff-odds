@@ -52,7 +52,7 @@ export function headToHead(tied: TeamId[], games: Game[]): Map<TeamId, number> {
       const homeWon = g.outcome[0] === "H";
       add(n, g.home, 1); add(n, g.away, 1);
       add(pts, homeWon ? g.home : g.away, 2);
-      if (g.outcome[1]) add(pts, homeWon ? g.away : g.home, 1);
+      if (g.outcome[1] && !g.lostPoint) add(pts, homeWon ? g.away : g.home, 1);
     }
   return tied.length === 2 ? pts : new Map(tied.map(t => [t, n.get(t) ? pts.get(t)! / (2 * n.get(t)!) : 0]));
 }

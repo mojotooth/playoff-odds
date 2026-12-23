@@ -6,7 +6,7 @@ import { simulate } from "../../src/engine/simulate.ts";
 import { chances, type Params } from "../../src/engine/strength.ts";
 import { OUTCOMES, type Game } from "../../src/engine/types.ts";
 import { sampleSeason } from "../sample.ts";
-const P: Params = { homeEdge: 0.15, scale: 0.45, shrinkGames: 25, otRate: 0.22, soShare: 0.33 };
+const P: Params = { homeEdge: 0.15, scale: 0.45, shrinkGames: 25, gameSpread: 2.5, otRate: 0.22, soShare: 0.33 };
 const rules = NHL_RULES["2026-27"], teams = allTeams(rules);
 const blank = sampleSeason(rules, 1, 0), mid = sampleSeason(rules, 1, 0.5);
 const go = (games: Game[], mode: "coin" | "strength", runs = 4000, extra = {}) => simulate({ rules, games, mode, params: P, runs, seed: 5, ...extra });
