@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playoff odds mockup</title>
+<meta name="claude:search" content="Clickable mockup of a hockey playoff odds site. A season graph drawn on an ice rink shows every team's playoff chances from opening day to the finish. Drag through the season, pick a team, see who to root for tonight and the conference standings. Sample results, in the spirit of Sports Club Stats.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10131a);--ink:light-dark(#10131a,#f3f5f8);--soft:light-dark(#5a6270,#a5adba);--rule:light-dark(#dde1e7,#2b313c);--team:#c23c06;--mark:light-dark(var(--team),#ffc72c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1;margin:0}
+h2{font-size:36px}.w{max-width:1120px;margin:0 auto;padding-inline:16px}
+button,select{font:inherit;color:inherit}:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.arena{background:var(--team);color:#fff;transition:background .35s;padding-bottom:26px}
+.top{display:flex;gap:18px;align-items:center;padding-block:12px;font-size:15px}.top b{margin-right:auto;font-size:17px}.top span{opacity:.75}.top .on{opacity:1;font-weight:700;border-bottom:3px solid #ffc72c}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 12px;padding-block:6px 14px}
+.pick{position:relative;justify-self:start;max-width:100%}.pick h1{font-size:clamp(40px,12vw,88px);padding-right:34px;overflow-wrap:normal}
+.pick::after{content:"";position:absolute;right:6px;top:46%;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.pick:focus-within{outline:3px solid #ffc72c}
+#odds{font-size:clamp(60px,18vw,120px);font-variant-numeric:tabular-nums}
+#say{grid-column:1/-1;margin:6px 0 0;min-height:3em;max-width:62ch}
+.rink{background:#fff;border-radius:52px;border:5px solid #fff;border-bottom:0;box-shadow:0 0 0 0 #ffc72c,0 9px 0 #ffc72c;overflow:hidden;touch-action:pan-y;cursor:ew-resize}
+.rink svg{display:block;width:100%;height:clamp(400px,62vh,560px)}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:24px}
+.bar button{min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fff;color:#10131a;font-weight:700;cursor:pointer}
+input[type=range]{width:100%;height:44px;accent-color:#ffc72c;margin:0}
+.note{font-size:14px;margin:12px 0 0;opacity:.9}
+</style>
+<section class="arena"><div class="w">
+<div class="top"><b>Playoff odds</b><span class="on">NHL</span><span>MLS</span><span>NBA</span><span>NFL</span></div>
+<div class="head"><label class="pick"><h1 id="name">Anaheim</h1><select id="team" aria-label="Choose a team"></select></label><div class="big" id="odds">&nbsp;</div><p id="say">Loading the season…</p></div>
+<div class="rink" id="rink"><svg id="svg" role="img" aria-label="Playoff odds for every team in the conference, by day"></svg></div>
+<div class="bar"><button id="play">Play season</button><input type="range" id="day" min="0" max="194" value="150" aria-label="Day of the season"></div>
+<p class="note">Mockup with a made-up season. Results are invented; the odds are calculated from them.</p>
+</div></section>
+<style>
+.low{display:grid;gap:44px;padding-block:36px 60px}.low>*{align-self:start}
+@media(min-width:900px){.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px}}
+.sub{margin:4px 0 14px;color:var(--soft)}
+.g{padding:14px 0;border-top:1px solid var(--rule)}.g p{margin:0;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.g strong{font-size:19px}.g em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{position:relative;height:12px;margin:10px 0 6px;background:var(--rule);border-radius:6px}.sw i{position:absolute;top:0;height:100%;background:var(--mark);border-radius:6px}.sw u{position:absolute;top:-4px;width:3px;height:20px;background:var(--ink);margin-left:-1px}
+.g small{color:var(--soft);font-size:14px;display:flex;justify-content:space-between}
+.t{display:grid;grid-template-columns:minmax(0,1fr) 70px 30px minmax(40px,18%) 50px;gap:8px;align-items:center;width:100%;min-height:44px;border:0;border-top:1px solid var(--rule);background:none;text-align:left;padding:0;font-size:16px;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.t span:nth-child(2){color:var(--soft);font-size:14px;white-space:nowrap}.t b{text-align:right}.t.on{font-weight:700;color:var(--mark)}
+.t i{height:10px;border-radius:5px;background:linear-gradient(currentColor,currentColor) 0/var(--p) 100% no-repeat,var(--rule)}
+.hd{min-height:30px;color:var(--soft);font-size:14px;border:0;cursor:default}
+</style>
+<main class="w low"><section><h2>Root for tonight</h2><p class="sub" id="rs"></p><div id="root"></div></section>
+<section><h2 id="ct">West</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><div id="tab"></div></section></main>
+<script>{
+const $=i=>document.getElementById(i),NS=[['Calgary','#b0122a'],['Edmonton','#0b3a86'],['Los Angeles','#2b2f36'],['San Jose','#00626e'],['Anaheim','#c23c06'],['Seattle','#0a4a5e'],['Vancouver','#00468b'],['Vegas','#7a5f22'],['Chicago','#b8102a'],['Colorado','#6f263d'],['Dallas','#006341'],['Minnesota','#154734'],['Nashville','#8a5a00'],['St. Louis','#0a3c9c'],['Utah','#1f5f8f'],['Winnipeg','#0c2a57'],['Boston','#6b5200'],['Buffalo','#0a2f8a'],['Detroit','#b80f22'],['Florida','#a50e25'],['Montréal','#a6192e'],['Ottawa','#a80f1e'],['Tampa Bay','#0a2f7a'],['Toronto','#0a2a6b'],['Carolina','#b00a1e'],['Columbus','#0b2a5b'],['New Jersey','#b3101f'],['NY Islanders','#00508f'],['NY Rangers','#0038a8'],['Philadelphia','#c03a06'],['Pittsburgh','#7a5c00'],['Washington','#a50f22']];
+let D=[],rec=[],f=4,d=150,timer=0,X,Y,W;
+const o=(k,t)=>D[k].o[t]/10,fmt=v=>v>=100?'100%':v<=0?'0%':v>99?'>99%':v<1?'<1%':Math.round(v)+'%';
+const dt=(k,y)=>new Date(2026,8,28+k).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const pts=r=>r.w*2+r.o;
+function build(){let r=NS.map(()=>({w:0,l:0,o:0,q:0}));rec=D.map(x=>{r=r.map(a=>({...a}));for(const[h,a,k]of x.g){const w=k<3?h:a,l=k<3?a:h;r[w].w++;if(k%3)r[l].o++;else{r[l].l++;r[w].q++}}return r})}
+function last(){for(let k=d;k>0;k--)for(const[h,a,r]of D[k].g)if(h===f||a===f){const won=(r<3)===(h===f),op=NS[h===f?a:h][0],how=['',' in overtime',' in a shootout'][r%3],c=o(k,f)-o(k-1,f);return`${k===d?'Last night: ':dt(k)+': '}${won?'beat':'lost to'} ${op}${how}. ${Math.abs(c)<.5?'Odds barely moved that day.':`Odds ${c>0?'rose':'fell'} ${Math.abs(c).toFixed(1)} points that day.`}`}return'Opening day. Every team starts level: 16 playoff places for 32 teams.'}
+function chart(){const s=$('svg');W=s.clientWidth;const H=s.clientHeight,p=26;if(!W)return;X=k=>14+k/194*(W-76);Y=v=>H-p-v/100*(H-2*p);const base=f<16?0:16;
+const line=t=>D.map((_,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(o(k,t)).toFixed(1)).join(''),c=W/2;let h=`<g fill="none"><path d="M${c-46} ${Y(100)}a46 34 0 0 0 92 0zM${c-46} ${Y(0)}a46 34 0 0 1 92 0z" fill="#cfe6fa"/><circle cx="${c}" cy="${Y(50)}" r="${Math.min(64,W/7)}" stroke="#0b4ea2" stroke-opacity=".28" stroke-width="3"/><path d="M0 ${Y(75)}H${W}M0 ${Y(25)}H${W}" stroke="#0b4ea2" stroke-opacity=".28" stroke-width="7"/><path d="M0 ${Y(50)}H${W}" stroke="#d0142c" stroke-opacity=".42" stroke-width="7" stroke-dasharray="16 7"/><path d="M0 ${Y(100)}H${W}M0 ${Y(0)}H${W}" stroke="#d0142c" stroke-opacity=".6" stroke-width="2"/></g><clipPath id="cp"><rect id="cr" x="0" y="0" height="${H}" width="0"/></clipPath><g clip-path="url(#cp)" fill="none" stroke-linejoin="round">`;
+for(let t=base;t<base+16;t++)if(t!==f)h+=`<path d="${line(t)}" stroke="#10131a" stroke-opacity=".3" stroke-width="1.4"/>`;
+h+=`<path d="${line(f)}" stroke="#fff" stroke-width="9"/><path d="${line(f)}" stroke="${NS[f][1]}" stroke-width="4.5"/></g><g id="dots"></g><g font-size="14" font-weight="700" fill="#10131a" stroke="#fff" stroke-width="5" paint-order="stroke"><text x="${W-8}" y="${Y(75)+5}" text-anchor="end">75%</text><text x="${W-8}" y="${Y(50)+5}" text-anchor="end">50%</text><text x="${W-8}" y="${Y(25)+5}" text-anchor="end">25%</text></g><g id="cur"></g>`;s.innerHTML=h;s.dataset.h=H;move()}
+function move(){const H=+$('svg').dataset.h,x=X(d),y=Y(o(d,f)),base=f<16?0:16;$('cr').setAttribute('width',x);let h='';for(let t=base;t<base+16;t++)if(t!==f)h+=`<circle cx="${x}" cy="${Y(o(d,t))}" r="3" fill="#10131a" fill-opacity=".55"/>`;$('dots').innerHTML=h;
+const L=x>W*.5,ly=y<H/2?H-54:50;$('cur').innerHTML=`<path d="M${x} 0V${H}" stroke="#10131a" stroke-opacity=".35" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="9" fill="${NS[f][1]}" stroke="#fff" stroke-width="3"/><text x="${x+(L?-10:10)}" y="${ly}" text-anchor="${L?'end':'start'}" font-size="15" font-weight="700" fill="#10131a" stroke="#fff" stroke-width="5" paint-order="stroke">${dt(d)}</text>`}
+function info(){const v=o(d,f);document.documentElement.style.setProperty('--team',NS[f][1]);$('name').textContent=NS[f][0];$('team').value=f;$('odds').textContent=fmt(v);$('day').value=d;$('day').setAttribute('aria-valuetext',dt(d));$('say').textContent=last();
+let q='';const r=D[d].r[f],g=D[d+1]?.g;if(!g)$('rs').textContent=v?`${NS[f][0]} made the playoffs.`:`${NS[f][0]} missed the playoffs.`;else if(v>=100||v<=0)$('rs').textContent=v?`${NS[f][0]} has clinched. Nothing left to sweat.`:`${NS[f][0]} is eliminated.`;else{if(!r.length)$('rs').textContent='No game tonight moves the odds enough to matter.';else{$('rs').textContent=`Games on ${dt(d+1)} that move ${NS[f][0]} most.`;
+for(let i=0;i<r.length;i+=3){const[h,a]=g[r[i]];let A=r[i+1]/10,B=r[i+2]/10,w=h,l=a;if(B>A){[A,B]=[B,A];w=a;l=h}q+=`<div class="g"><p><strong>${NS[w][0]} over ${NS[l][0]}</strong><em>${fmt(A)}</em></p><div class="sw"><i style="left:${B}%;width:${Math.max(1,A-B)}%"></i><u style="left:${v}%"></u></div><small><span>${fmt(B)} if ${NS[l][0]} wins</span><span>${(A-B).toFixed(0)} point swing</span></small></div>`}}}$('root').innerHTML=q;
+const b=f<16?0:16;$('ct').textContent=b?'East':'West';$('tab').innerHTML='<div class="t hd"><span>Team</span><span>Record</span><span>Pts</span><span>Odds</span><span></span></div>'+NS.map((_,i)=>i).slice(b,b+16).sort((m,n)=>D[d].o[n]-D[d].o[m]||pts(rec[d][n])-pts(rec[d][m])).map(t=>{const z=rec[d][t];return`<button class="t${t===f?' on':''}" data-t="${t}"><span>${NS[t][0]}</span><span>${z.w}-${z.l}-${z.o}</span><span>${pts(z)}</span><i style="--p:${o(d,t)}%"></i><b>${fmt(o(d,t))}</b></button>`}).join('')}
+const go=k=>{d=Math.max(0,Math.min(194,Math.round(k)));move();info()},stop=()=>{cancelAnimationFrame(timer);timer=0;$('play').textContent='Play season'};
+function pick(t){f=t;chart();info()}
+$('team').innerHTML=['West','East'].map((c,i)=>`<optgroup label="${c}">`+NS.map((n,t)=>[n[0],t]).slice(i*16,i*16+16).sort().map(n=>`<option value="${n[1]}">${n[0]}</option>`).join('')+'</optgroup>').join('');
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;build();chart();info();
+$('team').onchange=e=>pick(+e.target.value);$('day').oninput=e=>{stop();go(+e.target.value)};
+$('tab').onclick=e=>{const b=e.target.closest('[data-t]');if(b){pick(+b.dataset.t);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+const R=$('rink');let on=0;const at=e=>{stop();go((e.clientX-$('svg').getBoundingClientRect().left-14)/(W-76)*194)};
+R.onpointerdown=e=>{on=1;R.setPointerCapture(e.pointerId);if(e.pointerType==='mouse')at(e)};R.onpointermove=e=>on&&at(e);R.onpointerup=e=>{if(on)at(e);on=0};R.onpointercancel=()=>on=0;
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';const s=d>=194?0:d,t0=performance.now()-s/194*9000;const step=n=>{const k=(n-t0)/9000*194;if(k>=194){go(194);return stop()}if(Math.round(k)!==d)go(k);timer=requestAnimationFrame(step)};timer=requestAnimationFrame(step)};
+new ResizeObserver(chart).observe($('svg'))}).catch(()=>$('say').textContent='The sample season did not load. Reload the page to try again.');
+}</script></body></html>
