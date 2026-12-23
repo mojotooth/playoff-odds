@@ -3,7 +3,7 @@ import type { SeasonFile, TeamToday } from "../job/files.ts";
 import type { Mode } from "../engine/strength.ts";
 import type { Game, TeamId } from "../engine/types.ts";
 import { city } from "./colors.ts";
-import { longDate, odds } from "./format.ts";
+import { longDate, odds, shortDate } from "./format.ts";
 import { encodePicks, type Link, type Pick } from "./picks.ts";
 import type { Answer, Ask } from "./worker.ts";
 
@@ -23,6 +23,7 @@ export function WhatIf({ season, teams, team, mode, base, link }: Props) {
   useEffect(() => { if (link.picks.length || link.replaced.length) box.current?.scrollIntoView(); }, []);
   const upcoming = useMemo(() => { const m = new Map<string, Game[]>(); for (const g of season.games) if (!g.outcome && (scope === "team" ? g.home === team || g.away === team : teams.includes(g.home) || teams.includes(g.away))) m.set(g.date, [...m.get(g.date) ?? [], g]); return [...m]; }, [season, scope, team, teams[0]]);
   const chosen = new Map(picks.map(p => [p.gameId, p.outcome])), set = (gameId: string, outcome?: Pick["outcome"]) => setPicks(p => [...p.filter(x => x.gameId !== gameId), ...(outcome ? [{ gameId, outcome }] : [])]);
+  const listed = season.games.flatMap(g => { const o = chosen.get(g.id); return o ? [{ g, o }] : []; }); // in date order, from any team
   const ready = answer && picks.length > 0 && answer.odds[team] !== undefined, was = base[team].playoffs;
   const share = async () => { const url = location.origin + location.pathname + encodePicks(team, picks); try { await navigator.clipboard.writeText(url); setCopied("Link copied"); } catch { setCopied(url); } };
   const row = (g: Game, side: "home" | "away") => { const k = side === "home" ? "H" : "A", o = chosen.get(g.id), on = o?.[0] === k; return <button class="side" aria-pressed={on} onClick={() => set(g.id, on ? undefined : k)}>{city(g[side])}</button>; };
@@ -35,7 +36,9 @@ export function WhatIf({ season, teams, team, mode, base, link }: Props) {
         <label class={o ? "" : "off"}><input type="checkbox" disabled={!o} checked={o?.length === 2} aria-label={`${city(g.away)} at ${city(g.home)} goes to overtime`} onChange={e => set(g.id, (o![0] + (e.currentTarget.checked ? "O" : "")) as Pick["outcome"])} />OT</label></div>; })}</div>)}
       {shown < upcoming.length && <button class="more" onClick={() => setShown(shown + 5)}>Show more days</button>}
     </div>
-    <div><h3>Playoff odds with your picks</h3>{!picks.length ? <p class="sub">No picks yet.</p> : <div class={busy ? "busy" : ""}>{[...teams].sort((a, b) => (ready ? answer.odds[b] - answer.odds[a] : 0) || base[b].playoffs - base[a].playoffs).map(t => { const p = ready ? answer.odds[t] : null, d = p === null ? 0 : p - base[t].playoffs;
+    <div>{listed.length > 0 && <><h3 id="picks-title">Your picks</h3><ul class="picked" aria-labelledby="picks-title">{listed.map(({ g, o }) => { const home = o[0] === "H", what = `${city(home ? g.home : g.away)} beats ${city(home ? g.away : g.home)}${o.length === 2 ? " in overtime" : ""}`;
+        return <li key={g.id}><span>{what}</span><small>{shortDate(g.date)}</small><button aria-label={`Remove ${what}`} onClick={() => set(g.id)}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg></button></li>; })}</ul></>}
+      <h3>Playoff odds with your picks</h3>{!picks.length ? <p class="sub">No picks yet.</p> : <div class={busy ? "busy" : ""}>{[...teams].sort((a, b) => Number(b === team) - Number(a === team) || (ready ? answer.odds[b] - answer.odds[a] : 0) || base[b].playoffs - base[a].playoffs).map(t => { const p = ready ? answer.odds[t] : null, d = p === null ? 0 : p - base[t].playoffs;
       return <div class={`new${t === team ? " on" : ""}`} key={t}><span>{city(t)}</span><span>{odds(base[t].playoffs)}</span><b>{p === null ? "…" : odds(p, answer!.status[t])}</b><em class={Math.abs(d) < 0.012 ? "flat" : ""}>{p === null || Math.abs(d) < 0.012 ? "" : `${d > 0 ? "+" : "−"}${Math.abs(d * 100).toFixed(0)}`}</em></div>; })}</div>}</div></div>
     {picks.length > 0 && <div class="tray" role="region" aria-label="Your picks"><p aria-live="polite"><strong>{city(team)}</strong> {odds(was)} to <strong id="then">{ready && !busy ? odds(answer.odds[team], answer.status[team]) : "…"}</strong><small>{picks.length} {picks.length === 1 ? "pick" : "picks"}</small></p><button onClick={share}>{copied === "Link copied" ? copied : "Copy link"}</button><button onClick={() => setPicks([])}>Clear</button>{copied && copied !== "Link copied" && <input readOnly value={copied} aria-label="Link to copy" onFocus={e => e.currentTarget.select()} />}</div>}
   </div></section>;

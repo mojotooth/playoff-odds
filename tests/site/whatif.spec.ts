@@ -37,3 +37,17 @@ test("April: settled teams say so", async ({ page }) => {
   await expect(page.locator("#odds")).toHaveText("100%");
   await page.getByLabel("Choose a team").selectOption("VAN"); await expect(page.getByText("Vancouver is out of the playoffs.")).toBeVisible();
 });
+test("every pick is listed and removable, whichever team is followed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/?team=ANA&picks=COL-ANA-1_H.TOR-ANA-1_HO"); await num(page);
+  const list = page.getByRole("list", { name: "Your picks" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list).toContainText("Anaheim beats Toronto in overtime");
+  await page.getByLabel("Choose a team").selectOption("CBJ");
+  const w = page.getByRole("region", { name: "What if" }); await w.getByLabel("Only Columbus").check();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(page.locator(".new").first()).toContainText("Columbus");
+  await list.getByRole("button", { name: "Remove Anaheim beats Colorado" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1); await expect(w.getByText("1 pick", { exact: true })).toBeVisible();
+  await list.getByRole("button").click(); await expect(w.getByText("No picks yet.")).toBeVisible();
+});
