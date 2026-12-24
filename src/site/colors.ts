@@ -13,12 +13,13 @@ const NHL: Record<TeamId, Look> = {
   TBL: w("Tampa Bay", "#002868"), TOR: w("Toronto", "#00205b"), UTA: b("Utah", "#6cace4"), VAN: w("Vancouver", "#00205b"), VGK: b("Vegas", "#b4975a"),
   WPG: w("Winnipeg", "#041e42"), WSH: w("Washington", "#c8102e"),
 };
+/** Each club's official colors from trucolor.net's MLS page, December 2026: the one fans know it by. */
 const MLS: Record<TeamId, Look> = {
-  ATL: w("Atlanta", "#80000a"), ATX: b("Austin", "#00b140"), CHI: w("Chicago", "#0a2a5e"), CIN: b("Cincinnati", "#fe5000"), CLB: b("Columbus", "#fedd00"), CLT: w("Charlotte", "#0f72b1"),
-  COL: w("Colorado", "#862633"), DAL: w("Dallas", "#bf0d3e"), DC: w("D.C. United", "#111111"), HOU: b("Houston", "#ff6b00"), LA: w("LA Galaxy", "#00245d"), LAFC: b("LAFC", "#c39e6d"),
-  MIA: b("Miami", "#f7b5cd"), MIN: b("Minnesota", "#8cd2f4"), MTL: w("Montréal", "#0033a1"), NE: w("New England", "#0a2240"), NSH: b("Nashville", "#ece83a"), NYC: b("NYCFC", "#6cace4"),
-  ORL: w("Orlando", "#633492"), PHI: w("Philadelphia", "#071b2c"), POR: w("Portland", "#00482b"), RBNY: w("NY Red Bulls", "#ba0c2f"), RSL: w("Salt Lake", "#b30838"), SD: w("San Diego", "#1b3c6b"),
-  SEA: b("Seattle", "#5d9741"), SJ: w("San Jose", "#0067b1"), SKC: b("Kansas City", "#91b0d5"), STL: w("St. Louis", "#c8123d"), TOR: w("Toronto", "#b81137"), VAN: w("Vancouver", "#00245e"),
+  ATL: w("Atlanta", "#9d2235"), ATX: b("Austin", "#00b140"), CHI: w("Chicago", "#141b4d"), CIN: b("Cincinnati", "#fe5000"), CLB: b("Columbus", "#fedd00"), CLT: b("Charlotte", "#0085ca"),
+  COL: w("Colorado", "#862633"), DAL: w("Dallas", "#bf0d3e"), DC: w("D.C. United", "#010101"), HOU: b("Houston", "#ff6900"), LA: w("LA Galaxy", "#00205b"), LAFC: b("LAFC", "#c6aa76"),
+  MIA: b("Miami", "#f5b6cd"), MIN: b("Minnesota", "#8dc8e8"), MTL: w("Montréal", "#003da5"), NE: w("New England", "#0c2340"), NSH: b("Nashville", "#ede939"), NYC: b("NYCFC", "#9fd2ff"),
+  ORL: w("Orlando", "#5f249f"), PHI: w("Philadelphia", "#051c2c"), POR: w("Portland", "#2c5234"), RBNY: w("NY Red Bulls", "#ba0c2f"), RSL: w("Salt Lake", "#9d2235"), SD: b("San Diego", "#687c7b"),
+  SEA: b("Seattle", "#2cc84d"), SJ: w("San Jose", "#003da5"), SKC: b("Kansas City", "#a7bcd6"), STL: w("St. Louis", "#e0004d"), TOR: w("Toronto", "#a6192e"), VAN: w("Vancouver", "#13294b"),
 };
 export const LOOKS: Record<LeagueId, Record<TeamId, Look>> = { nhl: NHL, mls: MLS };
 /** Team codes repeat between leagues (MIN, COL), and a page shows one league, so the page sets which looks are in use before drawing. */
