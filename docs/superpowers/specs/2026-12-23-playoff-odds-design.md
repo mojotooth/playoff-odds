@@ -114,7 +114,7 @@ Shortest ways in
 | League | Results |
 |---|---|
 | NHL | Playoffs, division top three, wild card, division title, best record |
-| MLS 2027 | Playoffs (top eight per conference), home field in round one, conference seed, Supporters' Shield |
+| MLS 2027 | Playoffs (top eight per conference), hosting in round one (top four), conference seed, Supporters' Shield |
 | MLS 2027-28 on | Playoffs (top 16 of a single table), seed, Supporters' Shield |
 | NBA | Top six, play-in, out, seed |
 | NFL | Playoffs, division title, wild card, first-round bye, seed |
@@ -133,7 +133,7 @@ For the NBA, "makes the playoffs" combines the top six with the simulated play-i
 
 **NHL:** fewer games played, regulation wins, regulation plus overtime wins, all wins, head-to-head points, goal difference, goals scored. If tied teams met an uneven number of times, the first game in the city with the extra game is dropped from head-to-head. Ties of three or more use the share of available head-to-head points. Shootouts count as one goal.
 
-**MLS:** wins, goal difference, goals scored, disciplinary points per match, then away and home goal measures, then a draw. This is the 2026 list. The 2027 list was not found, so 2026 stands in until MLS publishes it. Disciplinary points can't be predicted, so a tie that gets that far is labelled undecided.
+**MLS:** wins, goal difference, goals scored. The 2027 list isn't published, and MLS's own 2026 pages disagree on what comes next (head-to-head or disciplinary points), so a tie that gets past goals scored is labelled undecided. A draw is its own result, worth one point each, in the odds, the rooting guide, "what if", scenarios and finishes.
 
 **NBA, two teams:** head-to-head, division winner, division record (same division only), conference record, record against postseason-eligible teams in the conference, the same for the other conference, point difference.
 **NBA, three or more:** division winner, record among the tied teams, division record (if all share one), conference record, record against postseason-eligible teams in the conference, point difference. Division titles are settled first. Teams still tied after a partial break start over.
@@ -153,7 +153,7 @@ For the NBA, "makes the playoffs" combines the top six with the simulated play-i
 - **One rules engine in TypeScript**, shared by the scheduled job and the browser, so "what if" can't disagree with the published odds.
 - **GitHub** holds the code, runs the scheduled job and hosts the site. The free setup assumes a public code repository. The site needs no passwords or keys.
 - **Results saved as small dated files**, which also provide the history for the charts.
-- **Updates** in the early morning and after the last West Coast games, plus once between game windows on NFL Sundays and MLS Saturdays.
+- **Updates** in the early morning and after the last West Coast games.
 - **Not listed in search engines.** Anyone with the link can open it.
 - **Works at phone size first.**
 
@@ -174,7 +174,7 @@ These feeds are free, need no key, and come with no promise of staying up. ESPN 
 
 - **Simulation:** about 50,000 seasons per league per update; about 10,000 for "what if" on a phone. Game swings come from the same run, by comparing seasons where each result happened.
 - **Clinching:** a search for any way the team could still miss (or get in), not a listing of every finish.
-- **Every possible finish:** unlocks at about one million combinations after removing games proven not to matter. That is roughly 20 games in the NBA, 13 in MLS and 10 in the NHL. The NHL number drops to about 7 if overtime and shootout wins must be separated. The limit can rise if testing shows room.
+- **Every possible finish:** unlocks at about one million combinations after removing games proven not to matter. That is 20 games in the NBA, 12 in MLS and 10 in the NHL. The limit can rise if testing shows room.
 
 ## How we'll know it's right
 
