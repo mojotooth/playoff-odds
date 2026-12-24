@@ -17,3 +17,6 @@ export function records(teams: TeamId[], games: Game[]): Map<TeamId, Rec> {
   }
   return out;
 }
+
+/** The schedule as it stood once every game through `date` was over. */
+export const asOf = (games: Game[], date: string): Game[] => games.map(g => g.date <= date ? g : { id: g.id, date: g.date, home: g.home, away: g.away, ...(g.tbd ? { tbd: true as const } : {}) });

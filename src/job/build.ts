@@ -1,6 +1,7 @@
 import { enumerate, finishes } from "../engine/finishes.ts";
 import { NHL_PARAMS } from "../engine/params.ts";
 import { playoffStatus } from "../engine/proof.ts";
+import { asOf } from "../engine/record.ts";
 import { allTeams, type NhlRules } from "../engine/rules/nhl.ts";
 import { scenarios } from "../engine/scenarios.ts";
 import { simulate } from "../engine/simulate.ts";
@@ -14,7 +15,6 @@ const MODES: Mode[] = ["strength", "coin"];
 export interface Runs { today: number; past: number }
 
 export const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-export const asOf = (games: Game[], date: string): Game[] => games.map(g => g.date <= date ? g : { id: g.id, date: g.date, home: g.home, away: g.away, ...(g.tbd ? { tbd: true as const } : {}) });
 
 /** Last day whose games are all over, looking no further than `today`. */
 export function lastFullDay(games: Game[], today: string): string {

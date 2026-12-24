@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { records } from "../engine/record.ts";
-import { NHL_RULES } from "../engine/rules/nhl.ts";
+import { asOf, records } from "../engine/record.ts";
+import { finish, NHL_RULES } from "../engine/rules/nhl.ts";
 import type { Mode } from "../engine/strength.ts";
 import type { Game, TeamId } from "../engine/types.ts";
 import { TEAMS, city } from "./colors.ts";
@@ -56,6 +56,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
   const teams = conf ? Object.values(conf[1]).flat() : [], games = useMemo(() => new Map(season.games.map(g => [g.id, g])), [season]);
   const days = useMemo(() => { const ix = teams.map(t => file.teams.indexOf(t)); return file.days.map(d => ({ date: d.date, odds: ix.map(i => d[mode][i]) })); }, [conf, mode]);
   const recs = useMemo(() => records(file.teams, season.games.filter(g => g.date <= file.days[day].date)), [day]);
+  const places = useMemo(() => finish(NHL_RULES[season.season], recs, asOf(season.games, file.days[day].date)), [recs]);
   const total = useMemo(() => Math.round((Date.parse(season.games.at(-1)!.date) - Date.parse(file.days[0].date)) / 864e5), [season]);
   const look = team ? TEAMS[team] : null;
   useEffect(() => { const s = document.documentElement.style; if (look) { s.setProperty("--team", look.ground); s.setProperty("--on", look.text); s.setProperty("--kick", look.edge && team !== "UTA" ? "#10131a" : "#ffc72c"); document.title = `${look.city} playoff odds`; } }, [team]);
@@ -82,7 +83,7 @@ function Page({ data: { season, odds: file, today, status } }: { data: Data }) {
       {!isNow && <p class="back">You're looking at {longDate(file.days[day].date)}. <button onClick={() => setDay(last)}>Back to today</button></p>}
       {isNow && today.next && at(last) === "open" && <section id="root-for"><h2>Root for</h2><p class="sub">{longDate(today.next)}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} night={today.scenarios[team]} /></section>}
       {isNow && today.next && <section id="clinching"><h2>Clinching</h2><p class="sub">What {longDate(today.next)} could settle.</p><Scenarios team={team} status={at(last)} now={today.scenarios[team]} games={games} /></section>}
-      <section id="standings"><h2>{conf![0]}</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><Standings follow={team} onPick={pick} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
+      <section id="standings"><h2>{conf![0]}</h2><p class="sub">Top three in each division, plus two wild cards. Tap a team to follow it.</p><Standings follow={team} onPick={pick} lines={teams.map((t, i) => ({ team: t, division: Object.entries(conf![1]).find(([, d]) => d.includes(t))![0], place: places.get(t)!, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
       {isNow && today.next && <>
         <section><h2>Every possible finish</h2><Finishes name={conf![0]} follow={team} data={today.finishes[conf![0]]} now={today.modes[mode]} games={games} /></section>
         <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} /></section>

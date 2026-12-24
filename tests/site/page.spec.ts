@@ -75,3 +75,14 @@ test("before opening night the page still works", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message));
   await start(page); await expect(page.getByText("every team is level")).toBeVisible(); expect(errors).toEqual([]);
 });
+test("league standings follow the league's order and are remembered", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 }); await start(page, "Washington");
+  await page.getByLabel("League standings").check();
+  const rows = async (g: string) => page.getByRole("group", { name: g, exact: true }).getByRole("button").evaluateAll(b => b.map(x => ({ team: x.children[0].textContent, pts: Number(x.children[2].textContent), gp: x.children[1].textContent!.split("-").reduce((s, n) => s + Number(n), 0) })));
+  const [atl, met, wc] = [await rows("Atlantic"), await rows("Metropolitan"), await rows("Wild card")];
+  expect([atl.length, met.length, wc.length]).toEqual([3, 3, 10]);
+  for (const g of [atl, met, wc]) for (let i = 1; i < g.length; i++) expect(g[i - 1].pts > g[i].pts || g[i - 1].pts === g[i].pts && g[i - 1].gp <= g[i].gp).toBe(true);
+  await expect(page.locator(".t.cut")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.reload(); await expect(page.getByLabel("League standings")).toBeChecked();
+});

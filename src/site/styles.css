@@ -110,3 +110,5 @@ h3{font-size:17px;margin:18px 0 6px}
 .picked li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-top:1px solid var(--rule);min-height:46px;line-height:1.25}
 .picked small{color:var(--soft);font-size:14px;white-space:nowrap}
 .picked button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+#standings input{accent-color:var(--mark)}
+.t.cut{border-top:3px solid var(--ink)}

@@ -3,7 +3,8 @@ import { fetchNhlSeason, fetchNhlStandings, type Published } from "../data/nhlAp
 import { reconcile, type Check } from "../data/season.ts";
 import { allTeams, NHL_RULES } from "../engine/rules/nhl.ts";
 import type { Game } from "../engine/types.ts";
-import { addDays, asOf, build, type Runs } from "./build.ts";
+import { asOf } from "../engine/record.ts";
+import { addDays, build, type Runs } from "./build.ts";
 import { read, write, type OddsFile, type SeasonFile, type StatusFile } from "./files.ts";
 
 /** Saves everything from one check. When the check failed, only the status file changes. */
