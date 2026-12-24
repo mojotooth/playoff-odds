@@ -14,7 +14,7 @@ const go = (games: Game[], mode: "coin" | "strength", runs = 4000, extra = {}) =
 test("same seed, same answer", () => expect(go(mid, "strength", 500)).toEqual(go(mid, "strength", 500)));
 test("outcome chances add to 1 and coin has no home edge", () => {
   const c = chances("coin", records(teams, mid), P)(mid[0]);
-  expect(OUTCOMES.reduce((s, o) => s + c[o], 0)).toBeCloseTo(1);
+  expect(OUTCOMES.reduce((s, o) => s + c[o as "H"], 0)).toBeCloseTo(1);
   expect(c.H + c.HO + c.HS).toBeCloseTo(0.5);
 });
 test("everyone starts at 50%", () => {

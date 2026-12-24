@@ -1,9 +1,10 @@
+import { mlsRecords, mlsTeams, type MlsRules } from "../engine/mls/rules.ts";
 import { records } from "../engine/record.ts";
 import type { Game, TeamId } from "../engine/types.ts";
 import type { Published } from "./nhlApi.ts";
 
 export type Source = "espn" | "nhl";
-export type Check = { ok: true; source: Source; games: Game[]; notes: string[] } | { ok: false; problems: string[] };
+export type Check = { ok: true; source: Source; games: Game[]; notes: string[]; deductions?: Record<TeamId, number> } | { ok: false; problems: string[] };
 
 /** Same id whichever feed it came from: "WSH-TOR-1" is Washington's first visit to Toronto. */
 export function withIds(games: Game[]): Game[] {
@@ -48,7 +49,7 @@ const unplayed = ({ id, home, away }: Game, date: string): Game => ({ id, date, 
  * last good schedule had them. Each is kept only if its teams would otherwise be a game short, so an old entry
  * left beside its new date isn't counted twice.
  */
-function settleDates(raw: Game[], today: string, last: Game[]): Game[] {
+export function settleDates(raw: Game[], today: string, last: Game[]): Game[] {
   const stale = new Date(Date.parse(today) - 2 * 864e5).toISOString().slice(0, 10), end = [...raw, ...last].reduce((d, g) => g.date > d ? g.date : d, "");
   const waits = (g: Game) => !g.outcome && (g.tbd || g.date <= stale), dated = raw.filter(g => !waits(g)), waiting = raw.filter(waits);
   const have = new Map<string, number>(), count = new Map<TeamId, number>(), add = (g: Game) => { have.set(place(g), (have.get(place(g)) ?? 0) + 1); for (const t of [g.home, g.away]) count.set(t, (count.get(t) ?? 0) + 1); };
@@ -62,6 +63,28 @@ function settleDates(raw: Game[], today: string, last: Game[]): Game[] {
   return [...dated, ...kept];
 }
 
+function unevenSchedule(games: Game[], teams: TeamId[]): string[] {
+  const count = new Map(teams.map(t => [t, 0]));
+  for (const g of games) for (const t of [g.home, g.away]) count.set(t, count.get(t)! + 1);
+  const most = Math.max(...count.values()), short = [...count].filter(([, n]) => n !== most);
+  return short.length ? [`uneven schedule: ${short.map(([t, n]) => `${t} ${n}`).join(", ")} of ${most}`] : [];
+}
+
+export interface TableRow { team: TeamId; gp: number; pts: number; w: number; d: number; l: number; gf: number; ga: number; deducted: number }
+/** Soccer has one feed, so its results are checked against its own table. That catches missing and altered games, not a mistake made in both. */
+export function reconcileMls(rules: MlsRules, espn: Game[] | null, table: TableRow[], { today = "2000-01-01", last = [] }: Known = {}): Check {
+  if (!espn) return { ok: false, problems: ["espn: no data"] };
+  const teams = mlsTeams(rules), games = withIds(settleDates(espn, today, last)), deductions = Object.fromEntries(table.filter(r => r.deducted).map(r => [r.team, Math.abs(r.deducted)]));
+  const recs = mlsRecords(rules, games, deductions), problems = unevenSchedule(games, teams);
+  for (const t of teams) {
+    const p = table.find(r => r.team === t), r = recs.get(t)!;
+    if (!p) { problems.push(`${t} is missing from the published table`); continue; }
+    const bad = (["gp", "pts", "w", "d", "l", "gf", "ga"] as const).filter(f => p[f] !== r[f]);
+    if (bad.length) problems.push(`${t}: ${bad.map(f => `${f} ${r[f]}, published ${p[f]}`).join("; ")}`);
+  }
+  return problems.length ? { ok: false, problems: problems.map(p => `espn: ${p}`) } : { ok: true, source: "espn", games, notes: [], ...(Object.keys(deductions).length ? { deductions } : {}) };
+}
+
 export interface Known { today?: string; last?: Game[] }
 export function reconcile(espn: Game[] | null, nhl: Game[] | null, published: Published[], teams: TeamId[], { today = "2000-01-01", last = [] }: Known = {}): Check {
   const forfeits = new Set(last.filter(g => g.lostPoint).map(g => g.date + place(g)));
@@ -69,10 +92,8 @@ export function reconcile(espn: Game[] | null, nhl: Game[] | null, published: Pu
   for (const [source, raw] of [["espn", espn], ["nhl", nhl]] as [Source, Game[] | null][]) {
     if (!raw) { problems.push(`${source}: no data`); continue; }
     const games = takeBackPoints(withIds(settleDates(raw, today, last)).map(g => forfeits.has(g.date + place(g)) && g.outcome?.[1] === "O" ? { ...g, lostPoint: true as const } : g), published, teams);
-    const count = new Map(teams.map(t => [t, 0]));
-    for (const g of games) for (const t of [g.home, g.away]) count.set(t, count.get(t)! + 1);
-    const lengths = [...new Set(count.values())];
-    const bad = [...(lengths.length > 1 ? [`uneven schedule: ${[...count].filter(([, n]) => n !== Math.max(...lengths)).map(([t, n]) => `${t} ${n}`).join(", ")} of ${Math.max(...lengths)}`] : []), ...differences(games, published, teams)];
+    const uneven = unevenSchedule(games, teams);
+    const bad = [...uneven, ...differences(games, published, teams)];
     if (!bad.length) return { ok: true, source, games, notes: problems };
     problems.push(...bad.map(b => `${source}: ${b}`));
   }

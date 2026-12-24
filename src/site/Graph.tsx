@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { LeagueId } from "../engine/league.ts";
 import type { TeamId } from "../engine/types.ts";
 import { TEAMS } from "./colors.ts";
+import { Pitch, Rink } from "./surfaces.tsx";
 import { dayDate, shortDate } from "./format.ts";
 
-interface Props { teams: TeamId[]; days: { date: string; odds: number[] }[]; total: number; follow: TeamId; day: number; onDay(i: number): void }
+interface Props { league: LeagueId; teams: TeamId[]; days: { date: string; odds: number[] }[]; total: number; follow: TeamId; day: number; onDay(i: number): void }
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Tap for one day, hold to keep going. */
@@ -20,8 +22,8 @@ function Step({ by, day, last, onDay }: { by: 1 | -1; day: number; last: number;
     <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d={by > 0 ? "M2 2l10 9-10 9" : "M12 2L2 11l10 9"} fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>;
 }
 
-/** The season on a rink: center ice is 50%, the goal lines are 0 and 100. */
-export function Graph({ teams, days, total, follow, day, onDay }: Props) {
+/** The season on the playing surface: the middle line is 50%, the goal lines are 0 and 100. */
+export function Graph({ league, teams, days, total, follow, day, onDay }: Props) {
   const box = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 0, h: 0 }), held = useRef(false), raf = useRef(0), [playing, setPlaying] = useState(false), last = days.length - 1;
   useEffect(() => { const o = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height })); o.observe(box.current!); return () => o.disconnect(); }, []);
   const stop = () => { cancelAnimationFrame(raf.current); setPlaying(false); };
@@ -38,18 +40,12 @@ export function Graph({ teams, days, total, follow, day, onDay }: Props) {
   const line = (i: number) => days.map((d, k) => `${k ? "L" : "M"}${X(k).toFixed(1)} ${Y(d.odds[i]).toFixed(1)}`).join("");
   const others = teams.flatMap((t, i) => t === follow ? [] : [i]), me = teams.indexOf(follow), x = X(day), y = Y(days[day].odds[me]), leftSide = x > w * 0.5;
   return <>
-    <div class="rink" ref={box} onPointerDown={e => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") at(e); }} onPointerMove={e => held.current && at(e)} onPointerUp={e => { if (held.current) at(e); held.current = false; }} onPointerCancel={() => { held.current = false; }}>
+    <div class={`rink ${league}`} ref={box} onPointerDown={e => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") at(e); }} onPointerMove={e => held.current && at(e)} onPointerUp={e => { if (held.current) at(e); held.current = false; }} onPointerCancel={() => { held.current = false; }}>
       {w > 0 && <svg width={w} height={h} role="img" aria-label={`Playoff odds by day, with ${look.city} highlighted`}>
-        <g fill="none">
-          <path d={`M${c - 46} ${Y(1)}a46 34 0 0 0 92 0zM${c - 46} ${Y(0)}a46 34 0 0 1 92 0z`} fill="#cfe6fa" />
-          <circle cx={c} cy={Y(0.5)} r={Math.min(64, w / 7)} stroke="#0b4ea2" stroke-opacity=".28" stroke-width="3" />
-          <path d={`M0 ${Y(0.75)}H${w}M0 ${Y(0.25)}H${w}`} stroke="#0b4ea2" stroke-opacity=".28" stroke-width="7" />
-          <path d={`M0 ${Y(0.5)}H${w}`} stroke="#d0142c" stroke-opacity=".42" stroke-width="7" stroke-dasharray="16 7" />
-          <path d={`M0 ${Y(1)}H${w}M0 ${Y(0)}H${w}`} stroke="#d0142c" stroke-opacity=".6" stroke-width="2" />
-        </g>
+        {league === "mls" ? <Pitch w={w} h={h} Y={Y} /> : <Rink w={w} Y={Y} />}
         <clipPath id="past"><rect x="0" y="0" width={x} height={h} /></clipPath>
         <g clip-path="url(#past)" fill="none" stroke-linejoin="round">
-          {others.map(i => <path key={i} d={line(i)} stroke="#10131a" stroke-opacity=".3" stroke-width="1.4" />)}
+          {others.map(i => <path key={i} d={line(i)} stroke="#10131a" stroke-opacity={league === "mls" ? ".5" : ".3"} stroke-width="1.4" />)}
           <path d={line(me)} stroke="#fff" stroke-width="10" />
           {look.edge && <path d={line(me)} stroke={look.edge} stroke-width="7.5" />}
           <path d={line(me)} stroke={look.line} stroke-width="4.5" />

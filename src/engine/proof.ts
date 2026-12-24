@@ -42,7 +42,7 @@ function* choose<T>(from: T[], k: number, start = 0): Generator<T[]> {
 }
 
 /** For asking about nights that haven't happened: games counted as played with `voidPoints` to each side, and points the team is given. */
-export interface Suppose { voids?: Game[]; voidPoints?: 0 | 2; bonus?: number }
+export interface Suppose { voids?: Game[]; voidPoints?: number; bonus?: number }
 interface Shape { spots: number; wild: number }
 
 /**

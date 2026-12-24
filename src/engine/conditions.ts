@@ -1,17 +1,22 @@
 import type { Game, Outcome, TeamId } from "./types.ts";
 
-/** One thing that has to happen: a team wins, wins in regulation, or at least gets a point. */
-export interface Condition { gameId: string; team: TeamId; needs: "win" | "regWin" | "point" }
+/**
+ * One thing that has to happen. Hockey: a team wins, wins in regulation, or at least gets a point.
+ * Soccer: a team wins (`beats`), the game is drawn, or a team wins or draws (`unbeaten`).
+ */
+export type Need = "win" | "regWin" | "point" | "beats" | "drawn" | "unbeaten";
+export interface Condition { gameId: string; team: TeamId; needs: Need }
 
-const NEEDS = ["point", "win", "regWin"] as const; // weakest first
+export const HOCKEY: readonly Need[] = ["point", "win", "regWin"], SOCCER: readonly Need[] = ["unbeaten", "drawn", "beats"]; // weakest first
 /** Results that satisfy a condition. A shootout win counts as an overtime one. */
-export const allowed = (c: Condition, g: Game): Outcome[] => g.home === c.team
-  ? { regWin: ["H"], win: ["H", "HO"], point: ["H", "HO", "AO"] }[c.needs] as Outcome[]
-  : { regWin: ["A"], win: ["A", "AO"], point: ["A", "AO", "HO"] }[c.needs] as Outcome[];
-export const conditionsFor = (g: Game, sides: TeamId[] = [g.home, g.away], needs: readonly Condition["needs"][] = NEEDS): Condition[] =>
-  needs.flatMap(n => sides.map(team => ({ gameId: g.id, team, needs: n })));
+const HOME: Record<Need, Outcome[]> = { regWin: ["H"], win: ["H", "HO"], point: ["H", "HO", "AO"], beats: ["H"], drawn: ["D"], unbeaten: ["H", "D"] };
+const AWAY: Record<Need, Outcome[]> = { regWin: ["A"], win: ["A", "AO"], point: ["A", "AO", "HO"], beats: ["A"], drawn: ["D"], unbeaten: ["A", "D"] };
+export const allowed = (c: Condition, g: Game): Outcome[] => (g.home === c.team ? HOME : AWAY)[c.needs];
+export const conditionsFor = (g: Game, sides: TeamId[] = [g.home, g.away], needs: readonly Need[] = HOCKEY): Condition[] =>
+  needs.flatMap(n => (n === "drawn" ? [g.home] : sides).map(team => ({ gameId: g.id, team, needs: n })));
 
-const implies = (a: Condition, b: Condition) => a.gameId === b.gameId && a.team === b.team && NEEDS.indexOf(a.needs) >= NEEDS.indexOf(b.needs);
+const ENOUGH_FOR: Record<Need, Need[]> = { regWin: ["regWin", "win", "point"], win: ["win", "point"], point: ["point"], beats: ["beats", "unbeaten"], drawn: ["drawn", "unbeaten"], unbeaten: ["unbeaten"] };
+const implies = (a: Condition, b: Condition) => a.gameId === b.gameId && (a.team === b.team || a.needs === "drawn") && ENOUGH_FOR[a.needs].includes(b.needs);
 /** Everything `b` asks for is already asked for by `a`. */
 export const covers = (a: Condition[], b: Condition[]) => b.every(y => a.some(x => implies(x, y)));
 

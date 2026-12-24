@@ -1,6 +1,7 @@
 export type TeamId = string;
-/** Who won and how: regulation, overtime (O) or shootout (S). */
-export type Outcome = "H" | "HO" | "HS" | "A" | "AO" | "AS";
+/** Who won and how: regulation, overtime (O) or shootout (S). D is a soccer draw. */
+export type Outcome = "H" | "HO" | "HS" | "A" | "AO" | "AS" | "D";
+/** Hockey results, in the order the fast loops number them. */
 export const OUTCOMES: Outcome[] = ["H", "HO", "HS", "A", "AO", "AS"];
 export interface Game {
   id: string;

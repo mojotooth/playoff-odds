@@ -5,7 +5,8 @@ import type { NhlRules, Spot } from "./rules/nhl.ts";
 import { ratings, type Mode, type Params } from "./strength.ts";
 import type { Game, TeamId } from "./types.ts";
 
-export interface Swing { gameId: string; root: TeamId; ifWin: number; ifLose: number }
+/** `root` is the side to pull for, or "draw". In soccer `three` holds the odds after a home win, a draw and an away win. */
+export interface Swing { gameId: string; root: TeamId | "draw"; ifWin: number; ifLose: number; three?: [number, number, number] }
 export interface SimResult {
   playoffs: Map<TeamId, number>;
   spots: Map<TeamId, Record<Spot, number>>;

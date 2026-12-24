@@ -24,7 +24,7 @@ export function ratings(mode: Mode, recs: Map<TeamId, Rec>, p: Params): Map<Team
 }
 
 /** Best single estimate for one game. */
-export function chances(mode: Mode, recs: Map<TeamId, Rec>, p: Params): (g: Game) => Record<Outcome, number> {
+export function chances(mode: Mode, recs: Map<TeamId, Rec>, p: Params): (g: Game) => Record<Exclude<Outcome, "D">, number> {
   const r = ratings(mode, recs, p), reg = 1 - p.otRate, so = p.otRate * p.soShare, ot = p.otRate - so;
   return g => {
     const h = 1 / (1 + Math.exp(-(r.get(g.home)!.mean - r.get(g.away)!.mean + (mode === "coin" ? 0 : p.homeEdge)))), a = 1 - h;

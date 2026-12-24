@@ -112,3 +112,11 @@ h3{font-size:17px;margin:18px 0 6px}
 .picked button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
 #standings input{accent-color:var(--mark)}
 .t.cut{border-top:3px solid var(--ink)}
+.top a{color:inherit;min-height:44px;display:flex;align-items:center;text-underline-offset:4px}
+.picker .top{padding:0 0 20px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px;color:var(--soft);line-height:1.25}
+.three span{display:flex;flex-direction:column}.three span:nth-child(2){text-align:center}.three span:nth-child(3){text-align:right}
+.three b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}.three .best{color:var(--ink);font-weight:700}
+.game.soccer{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}
+.goals .t{grid-template-columns:minmax(0,1fr) 62px 30px 44px 60px}
+.goals .t span:nth-child(4){text-align:right}.goals .hd span:last-child{text-align:right}

@@ -1,50 +1,48 @@
-import { fetchEspnSeason, fetchEspnStandings, easternDate } from "../data/espn.ts";
-import { fetchNhlSeason, fetchNhlStandings, type Published } from "../data/nhlApi.ts";
-import { reconcile, type Check } from "../data/season.ts";
-import { allTeams, NHL_RULES } from "../engine/rules/nhl.ts";
-import type { Game } from "../engine/types.ts";
+import { easternDate } from "../data/espn.ts";
+import { fetchChecked } from "../data/feeds.ts";
+import type { Check } from "../data/season.ts";
+import { LEAGUES, type League, type LeagueId } from "../engine/league.ts";
 import { asOf } from "../engine/record.ts";
-import { addDays, build, type Runs } from "./build.ts";
+import { build, type Runs } from "./build.ts";
 import { read, write, type OddsFile, type SeasonFile, type StatusFile } from "./files.ts";
 
 /** Saves everything from one check. When the check failed, only the status file changes. */
-export function save(dir: string, season: string, check: Check, today: string, now: string, runs: Runs, rebuild = false): boolean {
+export function save(dir: string, league: League, season: string, check: Check, today: string, now: string, runs: Runs, rebuild = false): boolean {
   if (!check.ok) {
     write(dir, "status.json", { ...read<StatusFile>(`${dir}/status.json`), problem: check.problems } satisfies Partial<StatusFile>);
     return false;
   }
-  const out = build(NHL_RULES[season], check.games, rebuild ? null : read<OddsFile>(`${dir}/odds.json`), today, runs);
+  const { deductions } = check, out = build(league.open(season, deductions), check.games, rebuild ? null : read<OddsFile>(`${dir}/odds.json`), today, runs);
   // Results from a night still in progress wait, so every file describes the same moment.
-  write(dir, "season.json", { season, games: asOf(check.games, out.today.through) } satisfies SeasonFile);
+  write(dir, "season.json", { season, games: asOf(check.games, out.today.through), ...(deductions ? { deductions } : {}) } satisfies SeasonFile);
   write(dir, "odds.json", out.odds);
   write(dir, "today.json", out.today);
   write(dir, "status.json", { updatedAt: now, source: check.source, ...(check.notes.length ? { notes: check.notes } : {}) } satisfies StatusFile);
-  console.log(`${season} through ${out.today.through}: ${out.computed} days worked out, source ${check.source}`, check.notes);
+  console.log(`${league.name} ${season} through ${out.today.through}: ${out.computed} days worked out, source ${check.source}`, check.notes);
   return true;
 }
 
-/** Each season runs until mid-September, then hands over, as long as the next one's rules have been added. */
-export function currentSeason(today: string): string {
-  const y = Number(today.slice(0, 4)) - (today.slice(5) < "09-15" ? 1 : 0), name = (n: number) => `${n}-${String(n + 1).slice(2)}`;
-  return NHL_RULES[name(y)] ? name(y) : Object.keys(NHL_RULES).sort().at(-1)!;
+export interface Job { root: string; today: string; now: string; runs: Runs; only?: LeagueId; season?: string; full?: boolean; rebuild?: boolean; fetch?: typeof fetchChecked }
+/** Updates each league by itself: trouble in one never stops or changes another. Returns the leagues that failed. */
+export async function updateAll({ root, today, now, runs, only, season, full = false, rebuild = false, fetch = fetchChecked }: Job): Promise<LeagueId[]> {
+  const failed: LeagueId[] = [];
+  for (const league of Object.values(LEAGUES)) {
+    if (only && league.id !== only) continue;
+    const s = season ?? league.current(today), dir = `${root}/${league.id}/${s}`;
+    let check: Check;
+    try {
+      if (!league.seasons.includes(s)) throw new Error(`No ${league.name} rules for ${s}`);
+      check = await fetch(league.id, s, read<SeasonFile>(`${dir}/season.json`)?.games ?? [], today, full);
+    } catch (e) { check = { ok: false, problems: [(e as Error).message] }; }
+    let ok = false;
+    try { ok = save(dir, league, s, check, today, now, runs, rebuild); } catch (e) { check = { ok: false, problems: [`Working out the odds failed: ${(e as Error).message}`] }; save(dir, league, s, check, today, now, runs); }
+    if (ok) { if (!season) write(`${root}/${league.id}`, "current.json", { season: s }); } else { failed.push(league.id); console.error(`${league.name}: kept the last good data.\n${(check as { problems: string[] }).problems.join("\n")}`); }
+  }
+  return failed;
 }
 
-async function main(): Promise<void> {
-  const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1]; };
-  const today = easternDate(Date.now()), season = arg("season") ?? currentSeason(today), rules = NHL_RULES[season], dir = `public/data/nhl/${season}`;
-  if (!rules) throw new Error(`No NHL rules for ${season}. Add them to src/engine/rules/nhl.ts`);
-  const teams = allTeams(rules), known = read<SeasonFile>(`${dir}/season.json`)?.games ?? [], trouble: string[] = [];
-  const attempt = async <T>(name: string, f: () => Promise<T>): Promise<T | null> => { try { return await f(); } catch (e) { trouble.push(`${name}: ${(e as Error).message}`); return null; } };
-  const nhl = await attempt("NHL schedule", () => fetchNhlSeason(season));
-  const from = nhl?.start ?? known[0]?.date, to = nhl?.end ?? known.at(-1)?.date;
-  const full = process.argv.includes("--refetch");
-  const espn: Game[] | null = from && to ? await attempt("ESPN scores", () => fetchEspnSeason(from, to, full ? [] : known, today, new Set(teams))) : null;
-  const table: Published[] = await attempt("NHL standings", async () => { try { return await fetchNhlStandings(today < to! ? today : to!); } catch { return fetchNhlStandings(addDays(today, -1)); } }) ?? await attempt("ESPN standings", fetchEspnStandings) ?? [];
-  let check = reconcile(espn, nhl?.games ?? null, table, teams, { today, last: known });
-  if (trouble.length) check = check.ok ? { ...check, notes: [...trouble, ...check.notes] } : { ok: false, problems: [...trouble, ...check.problems] };
-  if (!save(dir, season, check, today, new Date().toISOString(), { today: 50000, past: 10000 }, process.argv.includes("--rebuild"))) {
-    console.error("Kept the last good data.\n" + (check as { problems: string[] }).problems.join("\n"));
-    process.exitCode = 1;
-  } else if (!arg("season")) write("public/data/nhl", "current.json", { season });
+if (import.meta.filename === process.argv[1]) {
+  const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1]; }, flag = (n: string) => process.argv.includes(`--${n}`);
+  const failed = await updateAll({ root: "public/data", today: easternDate(Date.now()), now: new Date().toISOString(), runs: { today: 50000, past: 10000 }, only: arg("league") as LeagueId | undefined, season: arg("season"), full: flag("refetch"), rebuild: flag("rebuild") });
+  if (failed.length) process.exitCode = 1;
 }
-if (import.meta.filename === process.argv[1]) await main();

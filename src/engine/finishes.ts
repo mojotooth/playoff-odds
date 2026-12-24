@@ -76,14 +76,19 @@ export function enumerate(rules: NhlRules, games: Game[], conference: string, li
     for (let i = 0; i < ids.length; i++) (spot[ids[i]] !== OUT ? madeBits : missedBits)[i][code >>> 5] |= 1 << (code & 31);
   }
 
-  const masks = new Map<string, Uint32Array>();
+  return tableOf(play, FOUR, made, missed);
+}
+
+/** `made` and `missed` hold one bit per combination; game i's result is digit i of the combination, counting in `results`. */
+export function tableOf(play: Game[], results: Outcome[], made: Map<TeamId, Uint32Array>, missed: Map<TeamId, Uint32Array>): Table {
+  const total = results.length ** play.length, words = Math.ceil(total / 32), masks = new Map<string, Uint32Array>();
   const mask = (x: Condition) => {
     const k = x.gameId + x.team + x.needs;
     let m = masks.get(k);
     if (!m) {
       masks.set(k, m = new Uint32Array(words));
-      const i = play.findIndex(g => g.id === x.gameId), ok = FOUR.map(o => allowed(x, play[i]).includes(o));
-      for (let code = 0; code < total; code++) if (ok[code >>> 2 * i & 3]) m[code >>> 5] |= 1 << (code & 31);
+      const i = play.findIndex(g => g.id === x.gameId), ok = results.map(o => allowed(x, play[i]).includes(o)), run = results.length ** i;
+      for (let code = 0; code < total;) for (const yes of ok) { const end = code + run; if (yes) for (; code < end; code++) m[code >>> 5] |= 1 << (code & 31); else code = end; }
     }
     return m;
   };
@@ -99,11 +104,15 @@ const count = (b: Uint32Array) => { let n = 0; for (let x of b) { while (x) { x 
 
 export function finishes(rules: NhlRules, games: Game[], conference: string, table = enumerate(rules, games, conference), limit = LIMIT): Finishes {
   const matter = gamesThatMatter(rules, games, conference).games.length, unlocksAt = Math.floor(Math.log(limit) / Math.log(4) + 1e-9);
-  if (!table) return { gamesThatMatter: matter, unlocksAt };
-  const all = table.games.flatMap(g => conditionsFor(g, undefined, ["win", "regWin"]).concat(conditionsFor(g, undefined, ["point"])));
+  return summary(table, matter, unlocksAt, g => conditionsFor(g, undefined, ["win", "regWin"]).concat(conditionsFor(g, undefined, ["point"])));
+}
+
+export function summary(table: Table | null, gamesThatMatter: number, unlocksAt: number, conditions: (g: Game) => Condition[], most = 4): Finishes {
+  if (!table) return { gamesThatMatter, unlocksAt };
+  const all = table.games.flatMap(conditions);
   const teams = Object.fromEntries([...table.made].map(([t, made]): [TeamId, TeamFinishes] => {
     const missed = table.missed.get(t)!, a = count(made), b = count(missed);
-    return [t, { in: a, out: b, unclear: table.total - a - b, waysIn: a ? smallest(all, s => table.holds(s, made), 4).slice(0, 8) : [], waysOut: b ? smallest(all, s => table.holds(s, missed), 4).slice(0, 8) : [] }];
+    return [t, { in: a, out: b, unclear: table.total - a - b, waysIn: a ? smallest(all, s => table.holds(s, made), most).slice(0, 8) : [], waysOut: b ? smallest(all, s => table.holds(s, missed), most).slice(0, 8) : [] }];
   }));
-  return { gamesThatMatter: matter, unlocksAt, total: table.total, teams };
+  return { gamesThatMatter, unlocksAt, total: table.total, teams };
 }

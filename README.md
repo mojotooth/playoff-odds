@@ -1,6 +1,6 @@
 # Playoff odds
 
-NHL playoff odds for every day of the season: a season graph, who to root for, clinching scenarios, "what if" and every possible finish. Made by fans, for fun. It has nothing to do with betting, and isn't affiliated with the NHL or its teams.
+NHL and MLS playoff odds for every day of the season: a season graph, who to root for, clinching scenarios, "what if" and every possible finish. Made by fans, for fun. It has nothing to do with betting, and isn't affiliated with the NHL, MLS or their teams.
 
 ## How it works
 
@@ -20,14 +20,18 @@ npm test           # rules, odds and data checks
 npm run test:site  # page checks (after npm run build)
 ```
 
-`npm run update -- --rebuild` works every day out again. `npx tsx scripts/replay.ts 2025-26 2026-04-12 some/folder` rebuilds a past date.
+`npm run update -- --rebuild` works every day out again. `npx tsx scripts/replay.ts nhl 2025-26 2026-04-12 some/folder` rebuilds a past date.
 
 ## Scores
 
-ESPN's public scoreboard, checked against the NHL's own feed, which also stands in if ESPN's fails. Neither is an official, supported service.
+ESPN's public scoreboard, checked against the NHL's own feed, which also stands in if ESPN's fails. Neither is an official, supported service. MLS has only ESPN, so its results are checked against ESPN's own table.
+
+One league failing its check never stops the other. `npm run update -- --league mls` runs just one.
 
 ## A new season
 
-Add its divisions to `NHL_RULES` in `src/engine/rules/nhl.ts`. The job and the site switch to it on September 15. Until its rules are there, they keep showing the finished season.
+**NHL:** add its divisions to `NHL_RULES` in `src/engine/rules/nhl.ts`. The job and the site switch to it on September 15. Until its rules are there, they keep showing the finished season.
+
+**MLS:** add the season's conferences, places and dates to `MLS_RULES` in `src/engine/mls/rules.ts`.
 
 The design and build plan are in `docs/superpowers`.

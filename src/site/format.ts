@@ -12,3 +12,4 @@ export const change = (d: number): string => Math.abs(d) < 0.0005 ? "no change" 
 export const shortDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const dayDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 export const longDate = (d: string): string => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+export const signed = (n: number): string => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0";
