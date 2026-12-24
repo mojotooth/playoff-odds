@@ -61,3 +61,17 @@ test("a finished season shows how it ended, with nothing left to play for", asyn
   await page.getByRole("button", { name: "Previous day" }).click(); await page.getByRole("button", { name: "Back to the final day" }).click(); await expect(page.locator("#say")).toContainText("season is over");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("the latest result says where it was played", async ({ page }) => {
+  await over(page); await start(page, "Portland"); const games = JSON.parse(readFileSync("public/data/mls/2026/season.json", "utf8")).games as { date: string; home: string; away: string }[], last = games.findLast(g => [g.home, g.away].includes("POR") && g.date < "2026-11-07")!;
+  await page.getByRole("button", { name: "Previous day" }).click(); await expect(page.locator("#say")).toContainText(last.home === "POR" ? " at home. Odds" : " away. Odds");
+  await late(page); await page.goto("/?league=mls&team=DAL"); await expect(page.locator("#say")).toHaveText(/^Oct 4: beat LA Galaxy (at home|away)\. /);
+});
+test("the result line never pushes the graph down while the season plays", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 }); await over(page);
+  for (const [l, teams] of [["nhl", ["PHI", "STL", "ANA", "NYI", "WSH"]], ["mls", ["POR", "RBNY", "PHI", "DC"]]] as const) for (const t of teams) {
+    await page.goto(`/?league=${l}&team=${t}`); await page.waitForSelector("#odds"); const slider = page.getByLabel("Day of the season"), last = Number(await slider.inputValue());
+    const tall = await slider.evaluate(async (el, last) => { const out: string[] = []; for (let k = last - 1; k > 0; k--) { (el as HTMLInputElement).value = String(k); el.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => requestAnimationFrame(() => r(0))); const s = document.querySelector("#say")!; if (s.getBoundingClientRect().height > 52) out.push(s.textContent!); } return out; }, last);
+    expect([t, tall]).toEqual([t, []]);
+  }
+});

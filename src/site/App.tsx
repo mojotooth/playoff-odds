@@ -33,8 +33,8 @@ function lastResult(games: Game[], days: { date: string; odds: number }[], day: 
   if (!g) return games.some(x => x.outcome && x.date <= upto) ? `${city(team)} hasn't played yet.` : start;
   const op = city(g.home === team ? g.away : g.home);
   const won = (g.outcome![0] === "H") === (g.home === team), how = { O: " in overtime", S: " in a shootout" }[g.outcome![1]] ?? "", k = days.findIndex(d => d.date === g.date);
-  const d = days[k].odds - days[k - 1].odds, moved = Math.abs(d) < 0.0005 ? "Odds didn't move that day." : `Odds went ${change(d)} points that day.`;
-  return `${shortDate(g.date)}: ${g.outcome === "D" ? "drew with" : won ? "beat" : "lost to"} ${op}${how}. ${moved}`;
+  const d = days[k].odds - days[k - 1].odds, moved = Math.abs(d) < 0.0005 ? "Odds didn't move." : `Odds went ${change(d)} points.`;
+  return `${shortDate(g.date)}: ${g.outcome === "D" ? "drew with" : won ? "beat" : "lost to"} ${op} ${g.home === team ? "at home" : "away"}${how}. ${moved}`;
 }
 
 /** City and odds share one line. If they can't fit at full size, both shrink by the same amount. */
