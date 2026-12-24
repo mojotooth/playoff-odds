@@ -218,7 +218,7 @@ Home, Draw and Away buttons in place of the OT box. Links use `_H`, `_D`, `_A` a
 
 ## Progress and rulings
 
-- Tasks 1 to 9 and the independent review are done on branch `mls`. Next: approval of the look, then go live.
+- Tasks 1 to 9 and the independent review are done on branch `mls`. Approved and live.
 - NHL output for three dates is byte-for-byte what it was before the split into leagues.
 - Ruling: goal difference is kept as a range while scores are unknown (a win adds at least one, a draw nothing), so "undecided" appears only where a score could change the answer.
 - Ruling: the exact search and the choice of rivals share one limit of 200,000 steps per question. Past it the answer is "open". 98% of settled cases in small leagues are still recognised.
@@ -234,3 +234,5 @@ No false clinch or elimination in about 12 million brute-forced endings and 9,00
 - Ruling: results ESPN labels strangely (a forfeit, say) still stop the MLS update, on purpose. `OVERRIDES` in `src/data/espn.ts` settles one by hand.
 - Ruling: the record reads wins-losses-draws, as US fans expect.
 - Ruling: soccer lists the home team first, and says so.
+
+- Live on the public site December 23, 2026 (`mls` merged into `main`). Colors follow trucolor.net; Chicago red and San Diego Azul by request.
