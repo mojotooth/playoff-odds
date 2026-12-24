@@ -29,10 +29,10 @@ export function WhatIf({ league, season, teams, team, mode, base, settled, link 
   const ready = answer && picks.length > 0 && answer.odds[team] !== undefined, was = base[team].playoffs;
   const share = async () => { const url = location.origin + location.pathname + encodePicks(team, picks, mode, { league, season: season.season }); try { await navigator.clipboard.writeText(url); setCopied("Link copied"); } catch { setCopied(url); } };
   const three = (g: Game) => { const o = chosen.get(g.id), names = { H: city(g.home), D: "Draw", A: city(g.away) };
-    return <div class="game soccer" key={g.id} role="group" aria-label={`${city(g.home)} against ${city(g.away)}`}>{(["H", "D", "A"] as const).map(k => <button class="side" key={k} aria-pressed={o === k} onClick={() => set(g.id, o === k ? undefined : k)}>{names[k]}</button>)}</div>; };
+    return <div class="game soccer" key={g.id} role="group" aria-label={`${city(g.home)} at home to ${city(g.away)}`}>{(["H", "D", "A"] as const).map(k => <button class="side" key={k} aria-pressed={o === k} onClick={() => set(g.id, o === k ? undefined : k)}>{names[k]}</button>)}</div>; };
   const row = (g: Game, side: "home" | "away") => { const k = side === "home" ? "H" : "A", o = chosen.get(g.id), on = o?.[0] === k; return <button class="side" aria-pressed={on} onClick={() => set(g.id, on ? undefined : k)}>{city(g[side])}</button>; };
   return <section class="if" id="what-if" ref={box} aria-label="What if"><div class="w">
-    <h2>What if</h2><p class="sub">Tap the {draws ? "results" : "winners"} you want and see what it does to the odds.</p>
+    <h2>What if</h2><p class="sub">Tap the {draws ? "results" : "winners"} you want and see what it does to the odds.{draws && " The home team is on the left."}</p>
     {link.replaced.length > 0 && <p class="late" role="note">{link.replaced.length} of the games in this link {link.replaced.length === 1 ? "has" : "have"} been played. Real results are used.</p>}
     {link.ignored > 0 && <p class="late" role="note">{link.ignored} {link.ignored === 1 ? "pick" : "picks"} in this link couldn't be used. {link.ignored === 1 ? "It" : "They"} may be from another season.</p>}
     <div class="modes"><label><input type="radio" name="scope" checked={scope === "conf"} onChange={() => { setScope("conf"); setShown(DAYS); }} />All games</label><label><input type="radio" name="scope" checked={scope === "team"} onChange={() => { setScope("team"); setShown(DAYS * 2); }} />Only {city(team)}</label></div>

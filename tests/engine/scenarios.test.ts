@@ -88,3 +88,13 @@ test("the last days of 2025-26: the real finish is among those listed", () => {
     for (const t of Object.keys(f.teams!)) expect(playoffStatus(rules, games, t)).toBe("open");
   }
 }, 200000);
+
+test("hockey: 'can't clinch or be knocked out yet' is only said when it's true", () => {
+  let quiet = 0, wrong = 0;
+  for (let k = 0; k < 60; k++) {
+    const rules = [small(1, 0), small(1, 1), small(2, 1)][k % 3], games = league(k + 700, 4, 1 + k % 4), table = enumerate(rules, games, "C"), byNight = new Map<string, Map<string, number>>();
+    everyEnd(rules, games, (done, f) => { const n = done.filter(g => g.date === "2026-10-02").map(g => g.outcome).join(), m = byNight.get(n) ?? byNight.set(n, new Map()).get(n)!; for (const t of allTeams(rules)) { const x = f.get(t)!; m.set(t, (m.get(t) ?? 0) | (x.undecided ? 3 : x.in ? 1 : 2)); } });
+    for (const t of allTeams(rules)) for (const s of [scenarios(rules, games, "2026-10-02", t), scenarios(rules, games, "2026-10-02", t, table)]) { const v = [...byNight.values()].map(m => m.get(t)!), already = v.every(x => x === v[0]) && v[0] < 3; if (s.quiet) { quiet++; if (!already && v.some(x => x < 3)) wrong++; } }
+  }
+  console.log(`said "can't" ${quiet} times, wrongly ${wrong}`); expect(wrong).toBe(0); expect(quiet).toBeGreaterThan(50);
+}, 120000);

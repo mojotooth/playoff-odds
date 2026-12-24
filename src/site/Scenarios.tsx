@@ -15,7 +15,7 @@ export function Scenarios({ team, status, now, games }: { team: TeamId; status: 
   return <>
     {now.clinch.length > 0 && <><h3>{us} clinches if any one of these happens</h3><Ways sets={now.clinch.slice(0, 8)} games={games} follow={team} want="in" /></>}
     {now.eliminate.length > 0 && <><h3>{us} is out if any one of these happens</h3><Ways sets={now.eliminate.slice(0, 8)} games={games} follow={team} want="out" /></>}
-    {!now.clinch.length && !now.eliminate.length && <p>{us} can't clinch or be knocked out yet.</p>}
+    {!now.clinch.length && !now.eliminate.length && <p>{now.quiet ? `${us} can't clinch or be knocked out yet.` : "No short list of results settles it that night, but a longer combination might."}</p>}
     {now.magic !== null && now.magic <= 60 && <p>{now.magic === 1 ? "One more point guarantees" : `${now.magic} more points guarantee`} a place, whatever anyone else does.</p>}
   </>;
 }

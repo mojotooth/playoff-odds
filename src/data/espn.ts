@@ -17,6 +17,12 @@ export type Feed = "hockey/nhl" | "soccer/usa.1";
 const MLS_SEASONS = ["regular-season", "sprint-season"];
 const DETAIL = { Final: "REG", "Final/OT": "OT", "Final/SO": "SO" } as const;
 
+/**
+ * Results ESPN labels in a way this can't read, such as a forfeit, by ESPN's game number (the error names it).
+ * Give the score the league counted, or "undated" for a game to be replayed.
+ */
+export const OVERRIDES: Record<string, { home: number; away: number; how?: "REG" | "OT" | "SO" } | "undated"> = {};
+
 export function parseEspnDay(json: unknown, teams: Set<TeamId>, feed: Feed = "hockey/nhl"): Game[] {
   const soccer = feed === "soccer/usa.1", code = (a: string): TeamId => soccer ? a : CODES[a] ?? a;
   return (json as Raw).events.flatMap((e): Game[] => {
@@ -24,12 +30,14 @@ export function parseEspnDay(json: unknown, teams: Set<TeamId>, feed: Feed = "ho
     const side = (s: string) => e.competitions[0].competitors.find(c => c.homeAway === s)!, h = side("home"), a = side("away");
     const game: Game = { id: e.id, date: easternDate(e.date), home: code(h.team.abbreviation), away: code(a.team.abbreviation) };
     if (!teams.has(game.home) || !teams.has(game.away)) return []; // all-star style events
+    const fixed = OVERRIDES[e.id];
+    if (fixed) return [fixed === "undated" ? { ...game, tbd: true } : { ...game, outcome: soccer ? (fixed.home > fixed.away ? "H" : fixed.home < fixed.away ? "A" : "D") : outcomeOf(fixed.home, fixed.away, fixed.how ?? "REG"), homeGoals: fixed.home, awayGoals: fixed.away }];
     const { name, completed, detail } = e.status.type;
     if (/POSTPONED|CANCELED|SUSPENDED|ABANDONED/.test(name)) return [{ ...game, tbd: true }];
     if (!completed) return [game];
     const how = DETAIL[detail as keyof typeof DETAIL], hg = Number(h.score), ag = Number(a.score);
     if (soccer && name === "STATUS_FULL_TIME" && h.score && a.score && Number.isInteger(hg) && Number.isInteger(ag)) return [{ ...game, outcome: hg > ag ? "H" : hg < ag ? "A" : "D", homeGoals: hg, awayGoals: ag }];
-    if (soccer || !how || !(hg !== ag)) throw new Error(`ESPN game ${e.id} (${game.away} at ${game.home}, ${game.date}) is final but reads "${detail}" ${ag}-${hg}`);
+    if (soccer || !how || !(hg !== ag)) throw new Error(`Add it to OVERRIDES in src/data/espn.ts: ESPN game ${e.id} (${game.away} at ${game.home}, ${game.date}) is final but reads "${detail}" ${ag}-${hg}`);
     return [{ ...game, outcome: outcomeOf(hg, ag, how), homeGoals: hg, awayGoals: ag }];
   });
 }

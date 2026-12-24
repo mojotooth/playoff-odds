@@ -8,7 +8,7 @@ import type { Game, Outcome, TeamId } from "./types.ts";
 export interface TeamFinishes { in: number; out: number; unclear: number; waysIn: Condition[][]; waysOut: Condition[][] }
 export interface Finishes { gamesThatMatter: number; unlocksAt: number; total?: number; teams?: Record<TeamId, TeamFinishes> }
 /** Every combination of the games that matter, one bit per combination. */
-export interface Table { games: Game[]; total: number; made: Map<TeamId, Uint32Array>; missed: Map<TeamId, Uint32Array>; holds(set: Condition[], bits: Uint32Array): boolean }
+export interface Table { games: Game[]; /** Results counted per game. */ results: number; total: number; made: Map<TeamId, Uint32Array>; missed: Map<TeamId, Uint32Array>; holds(set: Condition[], bits: Uint32Array): boolean }
 
 /** About a million: ten games with four results each. */
 export const LIMIT = 4 ** 10;
@@ -97,7 +97,7 @@ export function tableOf(play: Game[], results: Outcome[], made: Map<TeamId, Uint
     for (let w = 0; w < words; w++) { let x = w === words - 1 && total % 32 ? 2 ** (total % 32) - 1 : -1; for (const y of m) x &= y[w]; if (x & ~bits[w]) return false; }
     return true;
   };
-  return { games: play, total, made, missed, holds };
+  return { games: play, results: results.length, total, made, missed, holds };
 }
 
 const count = (b: Uint32Array) => { let n = 0; for (let x of b) { while (x) { x &= x - 1; n++; } } return n; };
@@ -112,7 +112,7 @@ export function summary(table: Table | null, gamesThatMatter: number, unlocksAt:
   const all = table.games.flatMap(conditions);
   const teams = Object.fromEntries([...table.made].map(([t, made]): [TeamId, TeamFinishes] => {
     const missed = table.missed.get(t)!, a = count(made), b = count(missed);
-    return [t, { in: a, out: b, unclear: table.total - a - b, waysIn: a ? smallest(all, s => table.holds(s, made), most).slice(0, 8) : [], waysOut: b ? smallest(all, s => table.holds(s, missed), most).slice(0, 8) : [] }];
+    return [t, { in: a, out: b, unclear: table.total - a - b, waysIn: a ? smallest(all, s => table.holds(s, made), most).filter(s => s.length).slice(0, 8) : [], waysOut: b ? smallest(all, s => table.holds(s, missed), most).filter(s => s.length).slice(0, 8) : [] }];
   }));
   return { gamesThatMatter, unlocksAt, total: table.total, teams };
 }

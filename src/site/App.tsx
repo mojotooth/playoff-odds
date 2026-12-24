@@ -30,7 +30,7 @@ function Picker({ league, onPick }: { league: LeagueId; onPick(t: TeamId): void 
 /** The followed team's latest result on or before a day, and what it did to the odds. */
 function lastResult(games: Game[], days: { date: string; odds: number }[], day: number, team: TeamId, start: string): string {
   const upto = days[day].date, g = games.findLast(g => g.date <= upto && g.outcome && (g.home === team || g.away === team));
-  if (!g) return start;
+  if (!g) return games.some(x => x.outcome && x.date <= upto) ? `${city(team)} hasn't played yet.` : start;
   const op = city(g.home === team ? g.away : g.home);
   const won = (g.outcome![0] === "H") === (g.home === team), how = { O: " in overtime", S: " in a shootout" }[g.outcome![1]] ?? "", k = days.findIndex(d => d.date === g.date);
   const d = days[k].odds - days[k - 1].odds, moved = Math.abs(d) < 0.0005 ? "Odds didn't move that day." : `Odds went ${change(d)} points that day.`;
@@ -69,6 +69,7 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
 
   const me = teams.indexOf(team), at = (k: number) => file.days[k].status[file.teams.indexOf(team)], p = days[day].odds[me], now = today.modes[mode][team], isNow = day === last, starred = favs.includes(team);
   const widest = days.map((d, k) => odds(d.odds[me], at(k))).reduce((a, b) => b.length > a.length ? b : a); // sized once, so the text holds steady while the season plays
+  const nextDay = today.next && today.next > today.through ? longDate(today.next) : "Date not set";
   const pick = (t: TeamId) => { setTeam(t); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const late = status.problem ? "The latest scores couldn't be confirmed, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
   return <>
@@ -77,7 +78,7 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
       {late && <p class="late" role="status">Scores last updated {new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. {late}</p>}
       <div class="head">
         <Headline team={team} shown={odds(p, at(day))} widest={widest} onTeam={setTeam}>{Object.entries(book.conferences).map(([c, d]) => <optgroup label={c} key={c}>{[...d].sort(byCity).map(t => <option value={t} key={t}>{city(t)}</option>)}</optgroup>)}</Headline>
-        <p id="say">{lastResult(season.games, days.map(d => ({ date: d.date, odds: d.odds[me] })), day, team, draws ? `The season starts ${longDate(season.games[0].date)}, and every team is level: 8 places for the ${teams.length} teams in the ${conf![0]}.` : "The season is about to start, and every team is level: 16 places for 32 teams.")}</p>
+        <p id="say">{lastResult(season.games, days.map(d => ({ date: d.date, odds: d.odds[me] })), day, team, draws ? `The season starts ${longDate(season.games[0].date)}, and every team is level: ${book.places} places for the ${teams.length} teams in the ${conf![0]}.` : "The season is about to start, and every team is level: 16 places for 32 teams.")}</p>
       </div>
       <div class="chips"><button aria-pressed={starred} onClick={() => keep(starred ? favs.filter(f => f !== team) : [...favs, team])}>{starred ? "★ Following" : "☆ Follow"}</button>{favs.filter(f => f !== team).map(f => <button key={f} onClick={() => setTeam(f)}>{city(f)}</button>)}</div>
       <Graph league={league} teams={teams} days={days} total={total} follow={team} day={day} onDay={setDay} />
@@ -86,12 +87,12 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
     {isNow && today.next && <nav class="w jump" aria-label="On this page">{at(last) === "open" && <a href="#root-for">Root for</a>}<a href="#clinching">Clinching</a><a href="#standings">Standings</a><a href="#what-if">What if</a></nav>}
     <main class="w low">
       {!isNow && <p class="back">You're looking at {longDate(file.days[day].date)}. <button onClick={() => setDay(last)}>Back to today</button></p>}
-      {isNow && today.next && at(last) === "open" && <section id="root-for"><h2>Root for</h2><p class="sub">{longDate(today.next)}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} night={today.scenarios[team]} /></section>}
-      {isNow && today.next && <section id="clinching"><h2>Clinching</h2><p class="sub">What {longDate(today.next)} could settle.</p><Scenarios team={team} status={at(last)} now={today.scenarios[team]} games={games} /></section>}
-      <section id="standings"><h2>{conf![0]}</h2><p class="sub">{draws ? "The top eight get in." : "Top three in each division, plus two wild cards."} Tap a team to follow it.</p><Standings follow={team} onPick={pick} groups={table} draws={draws} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
+      {isNow && today.next && at(last) === "open" && <section id="root-for"><h2>Root for</h2><p class="sub">{nextDay}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} night={today.scenarios[team]} /></section>}
+      {isNow && today.next && <section id="clinching"><h2>Clinching</h2><p class="sub">What {nextDay === "Date not set" ? "the games left" : nextDay} could settle.</p><Scenarios team={team} status={at(last)} now={today.scenarios[team]} games={games} /></section>}
+      <section id="standings"><h2>{conf![0]}</h2><p class="sub">{draws ? `The top ${book.places} get in.` : "Top three in each division, plus two wild cards."} Tap a team to follow it.</p><Standings follow={team} onPick={pick} groups={table} draws={draws} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
       {isNow && today.next && <>
         <section><h2>Every possible finish</h2><Finishes name={conf![0]} follow={team} data={today.finishes[conf![0]]} now={today.modes[mode]} games={games} draws={draws} gaps={draws ? new Map(teams.map(t => [t, recs.get(t)!.gf - recs.get(t)!.ga])) : undefined} /></section>
-        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} league={league} /></section>
+        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} league={league} places={book.places} /></section>
         <section><h2>Points it takes</h2><p class="sub">Finish with this many, get in this often.</p><Points now={now} /></section>
         <section><h2>Biggest games left</h2><p class="sub">The {look.city} games that move the odds most.</p><BigGames team={team} now={now} games={games} /></section>
       </>}

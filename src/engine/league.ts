@@ -30,6 +30,8 @@ export interface Book {
   supposed(games: Game[], team: TeamId): Status;
   night(games: Game[], date: string): Night;
   records(games: Game[]): Map<TeamId, Rec & { d?: number }>;
+  /** How many get in per conference. */
+  places: number;
   table(games: Game[], conference: string): TableGroup[];
 }
 export interface League {
@@ -53,7 +55,7 @@ const nhl: League = {
   open(season) {
     const rules = NHL_RULES[season], teams = allTeams(rules), conferences = Object.fromEntries(Object.entries(rules.conferences).map(([c, d]) => [c, Object.values(d).flat()]));
     return {
-      league: "nhl", season, teams, conferences, extra: "",
+      league: "nhl", season, teams, conferences, extra: "", places: 2 * rules.divisionSpots + rules.wildCards,
       run(games, mode, runs, seed, swingDate) {
         const r = simulate({ rules, games, mode, params: NHL_PARAMS, runs, seed, swingDate });
         return { playoffs: r.playoffs, teams: () => Object.fromEntries(teams.map((t): [TeamId, TeamToday] => [t, {
@@ -84,14 +86,14 @@ const mls: League = {
   open(season, deductions = {}) {
     const rules = { ...MLS_RULES[season], deductions }, teams = mlsTeams(rules);
     return {
-      league: "mls", season, teams, conferences: rules.conferences, extra: Object.keys(deductions).length ? JSON.stringify(deductions) : "",
+      league: "mls", season, teams, places: rules.places, conferences: rules.conferences, extra: Object.keys(deductions).length ? JSON.stringify(deductions) : "",
       run(games, mode, runs, seed, swingDate) {
         const r = simulateMls({ rules, games, mode, params: MLS_PARAMS, runs, seed, swingDate }), byId = new Map(games.map(g => [g.id, g]));
         return { playoffs: r.playoffs, teams: () => Object.fromEntries(teams.map((t): [TeamId, TeamToday] => [t, {
           playoffs: round(r.playoffs.get(t)!), best: round(r.shield.get(t)!),
           spots: { HOST: round(r.host.get(t)!), ...Object.fromEntries(r.seeds.get(t)!.slice(0, rules.places).map((v, i) => [`S${i + 1}`, round(v)])), OUT: round(1 - r.playoffs.get(t)!) },
           points: [...r.byPoints.get(t)!].map(([p, x]) => [p, x.n, x.in]),
-          swings: r.swings.get(t)!.map(({ gameId, odds }) => { const g = byId.get(gameId)!, hi = Math.max(...odds), k = odds.indexOf(hi); return { gameId, root: k === 0 ? g.home : k === 1 ? "draw" : g.away, ifWin: round(hi), ifLose: round(Math.min(...odds)), three: odds.map(round) as [number, number, number] }; }),
+          swings: r.swings.get(t)!.map(({ gameId, odds }) => { const g = byId.get(gameId)!, hi = Math.max(...odds), own = g.home === t ? 0 : g.away === t ? 2 : -1, k = own >= 0 && odds[own as 0 | 2] > hi - 0.005 ? own : odds.indexOf(hi); return { gameId, root: k === 0 ? g.home : k === 1 ? "draw" : g.away, ifWin: round(hi), ifLose: round(Math.min(...odds)), three: odds.map(round) as [number, number, number] }; }),
           own: games.filter(g => plays(g, t)).map(g => { const [w, d, l] = r.own.get(g.id)![g.home === t ? "home" : "away"].map(round); return [g.id, w, l, d]; }),
         }])) };
       },

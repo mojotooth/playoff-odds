@@ -7,11 +7,12 @@ import { odds, shortDate } from "./format.ts";
 import { Range } from "./RootFor.tsx";
 
 const HOCKEY = [["D1", "Wins division"], ["D2", "Second in division"], ["D3", "Third in division"], ["WC1", "First wild card"], ["WC2", "Second wild card"], ["OUT", "Misses"]] as const;
-const SOCCER = [["S1", "First in the conference"], ["HOST", "Top four, hosts round one"], ["S2", "Second"], ["S3", "Third"], ["S4", "Fourth"], ["S5", "Fifth"], ["S6", "Sixth"], ["S7", "Seventh"], ["S8", "Eighth"], ["OUT", "Misses"]] as const;
+const ORDER = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+const soccer = (places: number): [string, string][] => [["S1", "First in the conference"], ["HOST", "Top four, hosts round one"], ...Array.from({ length: places - 1 }, (_, i): [string, string] => [`S${i + 2}`, ORDER[i] ?? `Seed ${i + 2}`]), ["OUT", "Misses"]];
 const MIN_RUNS = 200;
 
-export function Spots({ now, status, league }: { now: TeamToday; status: Status; league: LeagueId }) {
-  const list: readonly (readonly [string, string])[] = league === "mls" ? SOCCER : HOCKEY;
+export function Spots({ now, status, league, places }: { now: TeamToday; status: Status; league: LeagueId; places: number }) {
+  const list: readonly (readonly [string, string])[] = league === "mls" ? soccer(places) : HOCKEY;
   const proven = (k: string): Status => status === "open" ? "open" : (k === "OUT") === (status === "eliminated") ? (k === "OUT" ? "clinched" : "open") : "eliminated";
   return <div>{list.map(([k, name]) => <div class="row" key={k}><span>{name}</span><i style={{ "--p": `${now.spots[k] * 100}%` }} /><b>{odds(now.spots[k], proven(k))}</b></div>)}
     <div class="row"><span>{league === "mls" ? "Supporters' Shield" : "Best record in the league"}</span><i style={{ "--p": `${now.best * 100}%` }} /><b>{odds(now.best)}</b></div></div>;

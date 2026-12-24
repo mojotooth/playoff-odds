@@ -69,7 +69,7 @@ function some<T>(from: T[], k: number, works: (set: T[]) => boolean, budget: { l
 }
 
 /** Sure answers from points and wins alone. Anything that could rest on goals, or takes too long to rule out, is "open". */
-function prove(rules: MlsRules, games: Game[], team: TeamId, goal: Goal, { voids = [], voidPoints = 0, bonus = 0 }: Suppose = {}): Status {
+function prove(rules: MlsRules, games: Game[], team: TeamId, goal: Goal, { voids = [], voidPoints = 0, bonus = 0, lean }: Suppose = {}): Status {
   const recs = mlsRecords(rules, games), k = target(rules, goal);
   for (const g of voids) for (const t of [g.home, g.away]) { const r = recs.get(t)!; r.gp++; if (voidPoints) { r.pts += 3; r.w++; } }
   const pool = (goal === "shield" ? mlsTeams(rules) : Object.values(rules.conferences).find(c => c.includes(team))!).filter(t => t !== team), inPool = new Set(pool);
@@ -78,7 +78,7 @@ function prove(rules: MlsRules, games: Game[], team: TeamId, goal: Goal, { voids
   const n = (t: TeamId) => togo.get(t) ?? 0, me = recs.get(team)!, low = me.pts + bonus, inner = left.filter(g => inPool.has(g.home) && inPool.has(g.away));
 
   // Clinched: we take nothing more. Can k rivals finish level or above together?
-  const need = new Map(pool.map(t => { const r = recs.get(t)!, spare = low - r.pts, wins = r.w + Math.max(0, Math.min(n(t), Math.floor(spare / 3))); return [t, low + (spare >= 0 && wins < me.w ? 1 : 0) - r.pts]; }));
+  const need = new Map(pool.map(t => { const r = recs.get(t)!, spare = low - r.pts, wins = r.w + Math.max(0, Math.min(n(t), Math.floor(spare / 3))); return [t, low + (lean === "clinched" || spare >= 0 && wins < me.w ? 1 : 0) - r.pts]; }));
   const there = pool.filter(t => need.get(t)! <= 0), able = pool.filter(t => need.get(t)! > 0 && need.get(t)! <= 3 * n(t)).sort((a, b) => need.get(a)! / n(a) - need.get(b)! / n(b));
   const together = (budget: { left: number }) => (set: TeamId[]): boolean => {
     const at = new Map(set.map((t, i) => [t, i])), want = set.map(t => need.get(t)! - 3 * n(t)), shared: [number, number][] = [];
@@ -87,10 +87,11 @@ function prove(rules: MlsRules, games: Game[], team: TeamId, goal: Goal, { voids
   };
   const up = { left: STEPS };
   if (there.length < k && (there.length + able.length < k || !some(able, k - there.length, together(up), up))) return "clinched";
+  if (lean === "clinched" && up.left < 0) return "clinched";
 
   // Eliminated: we win everything. Can all but k - 1 rivals be held level or below together?
   const top = me.pts + 3 * n(team) + bonus, topWins = me.w + n(team);
-  const cap = new Map(pool.map(t => { const r = recs.get(t)!, spare = top - r.pts, fewest = r.w + Math.max(0, Math.ceil((spare - n(t)) / 2)); return [t, spare - (spare >= 0 && fewest > topWins ? 1 : 0)]; }));
+  const cap = new Map(pool.map(t => { const r = recs.get(t)!, spare = top - r.pts, fewest = r.w + Math.max(0, Math.ceil((spare - n(t)) / 2)); return [t, spare - (lean === "eliminated" || spare >= 0 && fewest > topWins ? 1 : 0)]; }));
   const past = pool.filter(t => cap.get(t)! < 0), busy = (t: TeamId) => inner.filter(g => g.home === t || g.away === t).length;
   const tight = pool.filter(t => cap.get(t)! >= 0 && cap.get(t)! < 3 * busy(t)).sort((a, b) => cap.get(a)! - cap.get(b)!);
   const down = { left: STEPS };
@@ -101,6 +102,7 @@ function prove(rules: MlsRules, games: Game[], team: TeamId, goal: Goal, { voids
   };
   const spare = k - 1 - past.length;
   if (spare < 0 || !some(tight, Math.min(spare, tight.length), held, down)) return "eliminated";
+  if (lean === "eliminated" && down.left < 0) return "eliminated";
   return "open";
 }
 

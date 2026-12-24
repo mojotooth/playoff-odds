@@ -49,3 +49,14 @@ test("the last days of four real seasons include what really happened", () => {
     }
   }
 }, 300000);
+
+test("'can't clinch or be knocked out yet' is only said when it's true", () => {
+  let quiet = 0, wrong = 0, loud = 0;
+  for (let k = 0; k < 90; k++) {
+    const left = 3 + k % 3, tonightN = 1 + k % left, { rules, games } = mlsSmall(k + 2000, left, SHAPES[k % 4], tonightN), open = games.filter(g => !g.outcome), nightLen = open.filter(g => g.date === "2027-04-02").length;
+    const all = mlsTeams(rules).flatMap(t => [undefined, mlsEnumerate(rules, games, Object.keys(rules.conferences).find(c => rules.conferences[c].includes(t))!)].map(x => ({ t, s: mlsScenarios(rules, games, "2027-04-02", t, x) }))), byNight = new Map<string, Map<string, number>>();
+    mlsEnds(games, (done, key) => { const f = mlsFinish(rules, mlsRecords(rules, done)), n = key.slice(0, nightLen) + done.filter(g => open.some(o => o.id === g.id)).slice(0, nightLen).map(g => g.homeGoals! - g.awayGoals!).join(), m = byNight.get(n) ?? byNight.set(n, new Map()).get(n)!; for (const t of mlsTeams(rules)) { const x = f.get(t)!; m.set(t, (m.get(t) ?? 0) | (x.undecided ? 3 : x.in ? 1 : 2)); } });
+    for (const { t, s } of all) { const settles = [...byNight.values()].some(m => m.get(t)! < 3), already = [...byNight.values()].every(m => m.get(t) === [...byNight.values()][0].get(t)) && settles; if (s.quiet && settles && !already) wrong++; if (s.quiet) quiet++; else loud++; }
+  }
+  console.log(`MLS: said "can't" ${quiet} times, wrongly ${wrong}; left open ${loud}`); expect(wrong).toBe(0); expect(quiet).toBeGreaterThan(50);
+}, 200000);

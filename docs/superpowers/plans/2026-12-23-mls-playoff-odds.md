@@ -218,7 +218,7 @@ Home, Draw and Away buttons in place of the OT box. Links use `_H`, `_D`, `_A` a
 
 ## Progress and rulings
 
-- Tasks 1 to 9 built on branch `mls`. Next: approval of the look, independent review, go live.
+- Tasks 1 to 9 and the independent review are done on branch `mls`. Next: approval of the look, then go live.
 - NHL output for three dates is byte-for-byte what it was before the split into leagues.
 - Ruling: goal difference is kept as a range while scores are unknown (a win adds at least one, a draw nothing), so "undecided" appears only where a score could change the answer.
 - Ruling: the exact search and the choice of rivals share one limit of 200,000 steps per question. Past it the answer is "open". 98% of settled cases in small leagues are still recognised.
@@ -226,3 +226,11 @@ Home, Draw and Away buttons in place of the OT box. Links use `_H`, `_D`, `_A` a
 - Ruling: the 2027 season shows from eleven weeks before its first game.
 - Finding: across 2023 to 2026, team strength predicted no better than coin flips (Brier 0.138 each). Teams given about 75% made it 65% of the time; 45% made it 47%. Kept as the default because it is no worse and explains results better.
 - Finding: no second MLS score source yet. Results are checked against ESPN's own table.
+
+### Independent review
+
+No false clinch or elimination in about 12 million brute-forced endings and 9,000 full-league claims. NHL output unchanged in 1,402 comparisons. Fixed: "can't clinch or be knocked out yet" was sometimes untrue in both leagues, and is now said only when proven; away teams were told to hope for a draw when a win was as good; stale opening-day text; a past date for undated games; blank bullets; `--season` without `--league`; the number of places is no longer fixed in the page.
+
+- Ruling: results ESPN labels strangely (a forfeit, say) still stop the MLS update, on purpose. `OVERRIDES` in `src/data/espn.ts` settles one by hand.
+- Ruling: the record reads wins-losses-draws, as US fans expect.
+- Ruling: soccer lists the home team first, and says so.

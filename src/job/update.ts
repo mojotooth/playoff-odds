@@ -43,6 +43,9 @@ export async function updateAll({ root, today, now, runs, only, season, full = f
 
 if (import.meta.filename === process.argv[1]) {
   const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1]; }, flag = (n: string) => process.argv.includes(`--${n}`);
-  const failed = await updateAll({ root: "public/data", today: easternDate(Date.now()), now: new Date().toISOString(), runs: { today: 50000, past: 10000 }, only: arg("league") as LeagueId | undefined, season: arg("season"), full: flag("refetch"), rebuild: flag("rebuild") });
+  const only = arg("league"), season = arg("season");
+  if (only !== undefined && !(only in LEAGUES)) throw new Error(`Unknown league "${only}". Try ${Object.keys(LEAGUES).join(" or ")}.`);
+  if (season && !only) throw new Error("Say which league the season is for: --league nhl or --league mls.");
+  const failed = await updateAll({ root: "public/data", today: easternDate(Date.now()), now: new Date().toISOString(), runs: { today: 50000, past: 10000 }, only: only as LeagueId | undefined, season, full: flag("refetch"), rebuild: flag("rebuild") });
   if (failed.length) process.exitCode = 1;
 }

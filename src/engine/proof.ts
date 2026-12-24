@@ -42,14 +42,14 @@ function* choose<T>(from: T[], k: number, start = 0): Generator<T[]> {
 }
 
 /** For asking about nights that haven't happened: games counted as played with `voidPoints` to each side, and points the team is given. */
-export interface Suppose { voids?: Game[]; voidPoints?: number; bonus?: number }
+export interface Suppose { voids?: Game[]; voidPoints?: number; bonus?: number; /** Lean toward this answer wherever ties or time leave doubt. Not getting it even then proves it can't happen. */ lean?: "clinched" | "eliminated" }
 interface Shape { spots: number; wild: number }
 
 /**
  * Points-first proof. Every simplification errs toward "open", so a "clinched" or
  * "eliminated" is always true but can come a little later than the league's own call.
  */
-function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape, { voids = [], voidPoints = 0, bonus = 0 }: Suppose = {}): Status {
+function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape, { voids = [], voidPoints = 0, bonus = 0, lean }: Suppose = {}): Status {
   const recs = records(allTeams(rules), games);
   for (const g of voids) for (const t of [g.home, g.away]) { const r = recs.get(t)!; r.gp++; r.pts += voidPoints; if (voidPoints) r.rw++; }
   recs.get(team)!.pts += bonus;
@@ -67,7 +67,7 @@ function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape, { voi
   const winsTie = (t: TeamId) => extraGames(t) < 0 || extraGames(t) === 0 && recs.get(t)!.rw > me.rw + (togo.get(team) ?? 0);
 
   // Clinched: we lose everything left. Can enough rivals finish level or ahead at once?
-  const target = new Map([...rivals].map(t => { return [t, me.pts + (losesTie(t) ? 1 : 0)]; }));
+  const target = new Map([...rivals].map(t => { return [t, me.pts + (lean === "clinched" || losesTie(t) ? 1 : 0)]; }));
   const already = (l: TeamId[]) => l.filter(t => recs.get(t)!.pts >= target.get(t)!), could = (l: TeamId[]) => l.filter(t => recs.get(t)!.pts < target.get(t)! && max(t) >= target.get(t)!);
   const together = (set: TeamId[]): boolean => {
     const at = new Map(set.map((t, i) => [t, i])), shared: [number, number][] = [];
@@ -90,7 +90,7 @@ function prove(rules: NhlRules, games: Game[], team: TeamId, shape: Shape, { voi
 
   // Eliminated: we win everything left. Can the rest be held level or below, letting only so many past?
   const top = max(team);
-  const cap = new Map([...rivals].map(t => { const r = recs.get(t)!; return [t, Math.floor((top - r.pts - (winsTie(t) ? 1 : 0)) / 2)]; }));
+  const cap = new Map([...rivals].map(t => { const r = recs.get(t)!; return [t, Math.floor((top - r.pts - (lean === "eliminated" || winsTie(t) ? 1 : 0)) / 2)]; }));
   const past = (l: TeamId[]) => l.filter(t => cap.get(t)! < 0), loose = (l: TeamId[]) => l.filter(t => cap.get(t)! >= 0 && cap.get(t)! < inner.filter(g => g.home === t || g.away === t).length);
   const [pa, pb, la, lb] = [past(mine), past(theirs), loose(mine), loose(theirs)], pastAll = new Set([...pa, ...pb]);
   la.sort((x, y) => cap.get(x)! - cap.get(y)!); lb.sort((x, y) => cap.get(x)! - cap.get(y)!);
