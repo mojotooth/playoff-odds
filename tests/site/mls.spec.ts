@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-const late = (p: Page) => p.route("**/data/mls/**", r => r.fulfill({ body: readFileSync(`tests/fixtures/late-mls/${r.request().url().split("/").at(-1)!.split("?")[0]}`), contentType: "application/json" }));
+const saved = (dir: string) => (p: Page) => p.route("**/data/mls/**", r => r.fulfill({ body: readFileSync(`tests/fixtures/${dir}/${r.request().url().split("/").at(-1)!.split("?")[0]}`), contentType: "application/json" }));
+const early = saved("early-mls"), late = saved("late-mls"), over = (p: Page) => p.route("**/data/mls/current.json", r => r.fulfill({ json: { season: "2026" } }));
 const start = async (p: Page, team: string) => { await p.goto("/?league=mls"); await p.getByRole("button", { name: team, exact: true }).click(); await expect(p.locator("#odds")).toContainText("%"); };
 test("before the first game every part works", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message));
-  await page.setViewportSize({ width: 360, height: 760 }); await start(page, "Portland");
+  await early(page); await page.setViewportSize({ width: 360, height: 760 }); await start(page, "Portland");
   expect(Math.abs(parseFloat((await page.locator("#odds").textContent())!) - 53.3)).toBeLessThan(3);
   await expect(page.getByText("The season starts Friday, February 19, and every team is level: 8 places for the 15 teams in the West.")).toBeVisible();
   await page.getByRole("button", { name: "Play season" }).click();
@@ -18,7 +19,7 @@ test("before the first game every part works", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test("a shared draw opens in the right league, on a slow phone, in time", async ({ page }) => {
-  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await early(page); await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.goto("/?league=mls&team=POR&season=2027&picks=SJ-POR-1_D"); await expect(page.getByRole("list", { name: "Your picks" })).toContainText("Portland and San Jose draw"); const t = Date.now();
   await expect(page.locator("#then")).toContainText("%", { timeout: 15000 }); expect(Date.now() - t).toBeLessThan(3000);
 });
@@ -49,4 +50,14 @@ test("club and odds never touch, for any club at any width", async ({ page }) =>
   for (const width of [320, 360, 390, 430, 700, 1200]) { await page.setViewportSize({ width, height: 800 });
     for (const team of await page.getByLabel("Choose a team").locator("option").evaluateAll(o => o.map(x => (x as HTMLOptionElement).value))) { await page.getByLabel("Choose a team").selectOption(team);
       const m = await page.evaluate(() => new Promise<number[]>(done => requestAnimationFrame(() => requestAnimationFrame(() => { const r = (s: string) => document.querySelector(s)!.getBoundingClientRect(); done([r("#odds").left - r(".pick").right, innerWidth - r("#odds").right]); })))); expect([width, team, m[0] >= 4, m[1] >= 8]).toEqual([width, team, true, true]); } }
+});
+
+test("a finished season shows how it ended, with nothing left to play for", async ({ page }) => {
+  await over(page); await page.setViewportSize({ width: 360, height: 760 }); await start(page, "Portland");
+  await expect(page.locator("#odds")).toHaveText("100%"); await expect(page.locator("#say")).toContainText("The 2026 regular season is over. Portland made the playoffs.");
+  await page.getByLabel("Choose a team").selectOption("SD"); await expect(page.locator("#odds")).toHaveText("0%"); await expect(page.locator("#say")).toContainText("San Diego missed the playoffs.");
+  await expect(page.getByText("The top 9 get in.")).toBeVisible(); await expect(page.getByRole("heading", { name: "What if" })).toHaveCount(0); await expect(page.getByText("running late")).toHaveCount(0);
+  await expect(page.getByText("Final results of the 2026 regular season.")).toBeVisible();
+  await page.getByRole("button", { name: "Previous day" }).click(); await page.getByRole("button", { name: "Back to the final day" }).click(); await expect(page.locator("#say")).toContainText("season is over");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

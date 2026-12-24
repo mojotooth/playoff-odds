@@ -71,14 +71,16 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
   const widest = days.map((d, k) => odds(d.odds[me], at(k))).reduce((a, b) => b.length > a.length ? b : a); // sized once, so the text holds steady while the season plays
   const nextDay = today.next && today.next > today.through ? longDate(today.next) : "Date not set";
   const pick = (t: TeamId) => { setTeam(t); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
-  const late = status.problem ? "The latest scores couldn't be confirmed, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
+  const over = !today.next, upcoming = LEAGUES[league].upcoming(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+  const wrap = over && isNow ? `The ${season.season} regular season is over. ${at(last) === "clinched" ? `${look.city} made the playoffs.` : at(last) === "eliminated" ? `${look.city} missed the playoffs.` : ""}${upcoming ? ` The ${upcoming.season} season arrives here ${longDate(upcoming.from)}.` : ""}` : null;
+  const late = over ? null : status.problem ? "The latest scores couldn't be confirmed, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
   return <>
     <header class="arena"><div class="w">
       <nav class="top" aria-label="Leagues"><b>Playoff odds</b><LeagueLinks league={league} /></nav>
       {late && <p class="late" role="status">Scores last updated {new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. {late}</p>}
       <div class="head">
         <Headline team={team} shown={odds(p, at(day))} widest={widest} onTeam={setTeam}>{Object.entries(book.conferences).map(([c, d]) => <optgroup label={c} key={c}>{[...d].sort(byCity).map(t => <option value={t} key={t}>{city(t)}</option>)}</optgroup>)}</Headline>
-        <p id="say">{lastResult(season.games, days.map(d => ({ date: d.date, odds: d.odds[me] })), day, team, draws ? `The season starts ${longDate(season.games[0].date)}, and every team is level: ${book.places} places for the ${teams.length} teams in the ${conf![0]}.` : "The season is about to start, and every team is level: 16 places for 32 teams.")}</p>
+        <p id="say">{wrap ?? lastResult(season.games, days.map(d => ({ date: d.date, odds: d.odds[me] })), day, team, draws ? `The season starts ${longDate(season.games[0].date)}, and every team is level: ${book.places} places for the ${teams.length} teams in the ${conf![0]}.` : "The season is about to start, and every team is level: 16 places for 32 teams.")}</p>
       </div>
       <div class="chips"><button aria-pressed={starred} onClick={() => keep(starred ? favs.filter(f => f !== team) : [...favs, team])}>{starred ? "★ Following" : "☆ Follow"}</button>{favs.filter(f => f !== team).map(f => <button key={f} onClick={() => setTeam(f)}>{city(f)}</button>)}</div>
       <Graph league={league} teams={teams} days={days} total={total} follow={team} day={day} onDay={setDay} />
@@ -86,7 +88,7 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
     </div></header>
     {isNow && today.next && <nav class="w jump" aria-label="On this page">{at(last) === "open" && <a href="#root-for">Root for</a>}<a href="#clinching">Clinching</a><a href="#standings">Standings</a><a href="#what-if">What if</a></nav>}
     <main class="w low">
-      {!isNow && <p class="back">You're looking at {longDate(file.days[day].date)}. <button onClick={() => setDay(last)}>Back to today</button></p>}
+      {!isNow && <p class="back">You're looking at {longDate(file.days[day].date)}. <button onClick={() => setDay(last)}>{over ? "Back to the final day" : "Back to today"}</button></p>}
       {isNow && today.next && at(last) === "open" && <section id="root-for"><h2>Root for</h2><p class="sub">{nextDay}. The mark shows {look.city}'s odds now.</p><RootFor team={team} now={now} games={games} night={today.scenarios[team]} /></section>}
       {isNow && today.next && <section id="clinching"><h2>Clinching</h2><p class="sub">What {nextDay === "Date not set" ? "the games left" : nextDay} could settle.</p><Scenarios team={team} status={at(last)} now={today.scenarios[team]} games={games} /></section>}
       <section id="standings"><h2>{conf![0]}</h2><p class="sub">{draws ? `The top ${book.places} get in.` : "Top three in each division, plus two wild cards."} Tap a team to follow it.</p><Standings follow={team} onPick={pick} groups={table} draws={draws} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
@@ -98,7 +100,7 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
       </>}
     </main>
     {isNow && today.next && <WhatIf league={league} season={season} teams={teams} team={team} mode={mode} base={today.modes[mode]} settled={Object.fromEntries(teams.map(t => [t, file.days[last].status[file.teams.indexOf(t)]]))} link={link} />}
-    <footer class="w"><p>Each day's odds come from playing out the rest of the season {isNow ? "50,000" : "10,000 or more"} times. {mode === "strength" ? (draws ? "Teams that score more and concede less so far win more often." : "Better teams, by goal difference so far, win more often.") : draws ? "Every team is treated as equal." : "Every game is a coin flip."}</p><p>Scores updated {new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Made by fans. Not affiliated with {name === "MLS" ? "MLS or its clubs" : `the ${name} or its teams`}.</p></footer>
+    <footer class="w"><p>Each day's odds come from playing out the rest of the season {isNow ? "50,000" : "10,000 or more"} times. {mode === "strength" ? (draws ? "Teams that score more and concede less so far win more often." : "Better teams, by goal difference so far, win more often.") : draws ? "Every team is treated as equal." : "Every game is a coin flip."}</p><p>{over ? `Final results of the ${season.season} regular season.` : `Scores updated ${new Date(status.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.`} Made by fans. Not affiliated with {name === "MLS" ? "MLS or its clubs" : `the ${name} or its teams`}.</p></footer>
   </>;
 }
 

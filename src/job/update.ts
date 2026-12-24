@@ -3,7 +3,7 @@ import { fetchChecked } from "../data/feeds.ts";
 import type { Check } from "../data/season.ts";
 import { LEAGUES, type League, type LeagueId } from "../engine/league.ts";
 import { asOf } from "../engine/record.ts";
-import { build, type Runs } from "./build.ts";
+import { addDays, build, type Runs } from "./build.ts";
 import { read, write, type OddsFile, type SeasonFile, type StatusFile } from "./files.ts";
 
 /** Saves everything from one check. When the check failed, only the status file changes. */
@@ -29,10 +29,13 @@ export async function updateAll({ root, today, now, runs, only, season, full = f
   for (const league of Object.values(LEAGUES)) {
     if (only && league.id !== only) continue;
     const s = season ?? league.current(today), dir = `${root}/${league.id}/${s}`;
+    const kept = read<SeasonFile>(`${dir}/season.json`)?.games ?? [];
+    // Two weeks after the last game nothing changes any more, so the finished season stays as it is.
+    if (!full && !rebuild && kept.length && kept.every(g => g.outcome && g.date < addDays(today, -14))) { if (!season) write(`${root}/${league.id}`, "current.json", { season: s }); continue; }
     let check: Check;
     try {
       if (!league.seasons.includes(s)) throw new Error(`No ${league.name} rules for ${s}`);
-      check = await fetch(league.id, s, read<SeasonFile>(`${dir}/season.json`)?.games ?? [], today, full);
+      check = await fetch(league.id, s, kept, today, full);
     } catch (e) { check = { ok: false, problems: [(e as Error).message] }; }
     let ok = false;
     try { ok = save(dir, league, s, check, today, now, runs, rebuild); } catch (e) { check = { ok: false, problems: [`Working out the odds failed: ${(e as Error).message}`] }; save(dir, league, s, check, today, now, runs); }

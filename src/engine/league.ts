@@ -38,6 +38,8 @@ export interface League {
   id: LeagueId; name: string; draws: boolean; seasons: string[];
   /** The season to show on a day: the newest whose turn has come and whose rules are in. */
   current(today: string): string;
+  /** Between seasons: the next one, and the day it takes over this page. */
+  upcoming(today: string): { season: string; from: string } | null;
   open(season: string, deductions?: Record<TeamId, number>): Book;
 }
 
@@ -52,6 +54,7 @@ const nhl: League = {
     const y = Number(today.slice(0, 4)) - (today.slice(5) < "09-15" ? 1 : 0), name = `${y}-${String(y + 1).slice(2)}`;
     return NHL_RULES[name] ? name : Object.keys(NHL_RULES).sort().at(-1)!;
   },
+  upcoming: () => null,
   open(season) {
     const rules = NHL_RULES[season], teams = allTeams(rules), conferences = Object.fromEntries(Object.entries(rules.conferences).map(([c, d]) => [c, Object.values(d).flat()]));
     return {
@@ -79,10 +82,12 @@ const nhl: League = {
   },
 };
 
+const takesOver = (start: string) => new Date(Date.parse(start) - 14 * 864e5).toISOString().slice(0, 10);
 const mls: League = {
   id: "mls", name: "MLS", draws: true, seasons: Object.keys(MLS_RULES),
-  // A new season takes over eleven weeks before it starts.
-  current: today => Object.values(MLS_RULES).filter(r => r.start && new Date(Date.parse(r.start) - 77 * 864e5).toISOString().slice(0, 10) <= today).at(-1)?.season ?? Object.keys(MLS_RULES).sort().at(-1)!,
+  // A new season takes over two weeks before it starts. Until then the last one stays up.
+  current: today => Object.values(MLS_RULES).filter(r => !r.start || takesOver(r.start) <= today).at(-1)!.season,
+  upcoming(today) { const r = Object.values(MLS_RULES).find(r => r.start && takesOver(r.start) > today); return r ? { season: r.season, from: takesOver(r.start!) } : null; },
   open(season, deductions = {}) {
     const rules = { ...MLS_RULES[season], deductions }, teams = mlsTeams(rules);
     return {

@@ -223,7 +223,7 @@ Home, Draw and Away buttons in place of the OT box. Links use `_H`, `_D`, `_A` a
 - Ruling: goal difference is kept as a range while scores are unknown (a win adds at least one, a draw nothing), so "undecided" appears only where a score could change the answer.
 - Ruling: the exact search and the choice of rivals share one limit of 200,000 steps per question. Past it the answer is "open". 98% of settled cases in small leagues are still recognised.
 - Ruling: above 100,000 finishes, the shortest routes are limited to three conditions, to keep the update quick.
-- Ruling: the 2027 season shows from eleven weeks before its first game.
+- Ruling: a new season takes over two weeks before its first game (February 5, 2027). Until then the finished 2026 season stays up, as asked, and is not fetched again.
 - Finding: across 2023 to 2026, team strength predicted no better than coin flips (Brier 0.138 each). Teams given about 75% made it 65% of the time; 45% made it 47%. Kept as the default because it is no worse and explains results better.
 - Finding: no second MLS score source yet. Results are checked against ESPN's own table.
 

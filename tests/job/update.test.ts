@@ -9,6 +9,7 @@ import { LEAGUES } from "../../src/engine/league.ts";
 import { save, updateAll } from "../../src/job/update.ts";
 import { NHL_RULES } from "../../src/engine/rules/nhl.ts";
 import { MLS_RULES } from "../../src/engine/mls/rules.ts";
+import { mlsPast } from "../mls-past.ts";
 import { mlsSample } from "../mls-sample.ts";
 import { sampleSeason } from "../sample.ts";
 const S = "2026-27", all = withIds(sampleSeason(NHL_RULES[S], 6, 1)), R = { today: 300, past: 60 }, dir = () => mkdtempSync(`${tmpdir()}/odds-`);
@@ -72,7 +73,7 @@ test("results from a night still in progress wait for the rest of it", () => {
 });
 
 test("one league's trouble never touches the other", async () => {
-  const root = dir(), mls = mlsSample(MLS_RULES["2027"], 3, 0), job = { root, today: "2027-02-01", now: "t1", runs: R };
+  const root = dir(), mls = mlsSample(MLS_RULES["2027"], 3, 0), job = { root, today: "2027-02-10", now: "t1", runs: R };
   const good: NonNullable<Parameters<typeof updateAll>[0]["fetch"]> = async id => ({ ok: true, source: "espn", notes: [], games: id === "nhl" ? games : withIds(mls) });
   expect(await updateAll({ ...job, fetch: good })).toEqual([]);
   const at = (l: string, f: string) => readFileSync(`${root}/${l}/${f}`, "utf8"), before = at("mls/2027", "odds.json");
@@ -81,4 +82,12 @@ test("one league's trouble never touches the other", async () => {
   expect(JSON.parse(at("mls/2027", "status.json"))).toEqual({ updatedAt: "t1", source: "espn", problem: ["feed down"] });
   expect(JSON.parse(at("nhl/2026-27", "status.json")).updatedAt).toBe("t2");
 });
-test("MLS season handover", () => expect(["2026-12-23", "2027-05-20"].map(d => LEAGUES.mls.current(d))).toEqual(["2027", "2027"]));
+test("MLS season handover", () => expect(["2026-12-23", "2027-02-04", "2027-02-05", "2027-05-20"].map(d => LEAGUES.mls.current(d))).toEqual(["2026", "2026", "2027", "2027"]));
+
+test("a season that's long over is left as it is, without asking for scores", async () => {
+  const root = dir(), at = `${root}/mls/2026`, done = withIds(mlsPast("2026").games); save(at, LEAGUES.mls, "2026", ok(done), "2026-12-01", "t1", { today: 5, past: 2 }); const a = load(at);
+  const fetch = async () => { throw new Error("asked"); };
+  expect(await updateAll({ root, today: "2026-12-23", now: "t2", runs: R, only: "mls", fetch })).toEqual([]);
+  expect(load(at)).toEqual(a); expect(JSON.parse(readFileSync(`${root}/mls/current.json`, "utf8"))).toEqual({ season: "2026" });
+  expect(await updateAll({ root, today: addDays(done.at(-1)!.date, 5), now: "t2", runs: R, only: "mls", season: "2026", fetch })).toEqual(["mls"]); // late corrections still count
+}, 60000);
