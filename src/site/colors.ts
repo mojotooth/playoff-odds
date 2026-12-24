@@ -15,10 +15,10 @@ const NHL: Record<TeamId, Look> = {
 };
 /** Each club's official colors from trucolor.net's MLS page, December 2026: the one fans know it by. */
 const MLS: Record<TeamId, Look> = {
-  ATL: w("Atlanta", "#9d2235"), ATX: b("Austin", "#00b140"), CHI: w("Chicago", "#141b4d"), CIN: b("Cincinnati", "#fe5000"), CLB: b("Columbus", "#fedd00"), CLT: b("Charlotte", "#0085ca"),
+  ATL: w("Atlanta", "#9d2235"), ATX: b("Austin", "#00b140"), CHI: w("Chicago", "#d50032"), CIN: b("Cincinnati", "#fe5000"), CLB: b("Columbus", "#fedd00"), CLT: b("Charlotte", "#0085ca"),
   COL: w("Colorado", "#862633"), DAL: w("Dallas", "#bf0d3e"), DC: w("D.C. United", "#010101"), HOU: b("Houston", "#ff6900"), LA: w("LA Galaxy", "#00205b"), LAFC: b("LAFC", "#c6aa76"),
   MIA: b("Miami", "#f5b6cd"), MIN: b("Minnesota", "#8dc8e8"), MTL: w("Montréal", "#003da5"), NE: w("New England", "#0c2340"), NSH: b("Nashville", "#ede939"), NYC: b("NYCFC", "#9fd2ff"),
-  ORL: w("Orlando", "#5f249f"), PHI: w("Philadelphia", "#051c2c"), POR: w("Portland", "#2c5234"), RBNY: w("NY Red Bulls", "#ba0c2f"), RSL: w("Salt Lake", "#9d2235"), SD: b("San Diego", "#687c7b"),
+  ORL: w("Orlando", "#5f249f"), PHI: w("Philadelphia", "#051c2c"), POR: w("Portland", "#2c5234"), RBNY: w("NY Red Bulls", "#ba0c2f"), RSL: w("Salt Lake", "#9d2235"), SD: w("San Diego", "#252a36"),
   SEA: b("Seattle", "#2cc84d"), SJ: w("San Jose", "#003da5"), SKC: b("Kansas City", "#a7bcd6"), STL: w("St. Louis", "#e0004d"), TOR: w("Toronto", "#a6192e"), VAN: w("Vancouver", "#13294b"),
 };
 export const LOOKS: Record<LeagueId, Record<TeamId, Look>> = { nhl: NHL, mls: MLS };
