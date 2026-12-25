@@ -153,3 +153,9 @@ Each game is won by one side, with chances from home court and point difference 
 
 - Ruling: the big number means the real bracket, with play-in games simulated, so it means the same as in the NHL and MLS.
 - Ruling: one line on the graph. A second would crowd it.
+- Tasks 1 to 7 built on branch `nba`. Next: approval of the look, independent review, go live.
+- Rules: records, order, play-in teams and final seeds match the league for 2022-23 to 2025-26. ESPN's game scores and its standings differ by a point or two of point difference for some teams, so the live check allows 5.
+- Proof: no false call in 95,000 small-league endings or 4,157 real ones.
+- Model: teams given about 75% made the playoffs 74% of the time, and 25% came out at 30%. Coin flips scored about the same overall (Brier 0.103 against 0.106) but were lopsided: 25% came out at 10%.
+- Ruling: Golden State and Indiana are yellow, Memphis light blue, Phoenix orange and Portland red, though trucolor lists another color first.
+- Ruling: standings one game behind on the night don't fail the update.
