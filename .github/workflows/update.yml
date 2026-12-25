@@ -1,7 +1,10 @@
 name: Update and publish
 on:
-  schedule: # 11:30 pm and 5:00 am Pacific in winter; an hour later on the clock in summer
+  schedule: # Spread through the night after the last games. GitHub often starts these hours late, so one slow start matters less.
+    - cron: "11 6 * * *"
     - cron: "30 7 * * *"
+    - cron: "47 8 * * *"
+    - cron: "19 10 * * *"
     - cron: "0 13 * * *"
   workflow_dispatch:
   push:

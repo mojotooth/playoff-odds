@@ -119,7 +119,7 @@ Shortest ways in
 | NBA | Top six, play-in, out, seed |
 | NFL | Playoffs, division title, wild card, first-round bye, seed |
 
-For the NBA, "makes the playoffs" combines the top six with the simulated play-in games. "Clinched" always says which one: top six or play-in.
+For the NBA, the big number is the chance of reaching the real bracket: top six, or through the play-in. A small line under it gives the chance of finishing in the top ten, which is at least the play-in. "Clinched" always says which one.
 
 ## Rules the math follows
 
@@ -168,7 +168,7 @@ For the NBA, "makes the playoffs" combines the top six with the simulated play-i
 
 These feeds are free, need no key, and come with no promise of staying up. ESPN closed its official developer program in 2014, so its feed is unofficial and its terms should be read before the site is shared widely. The scheduled job fetches a few times a day and saves the results; visitors never contact ESPN. Each source sits behind its own adapter so it can be swapped.
 
-**Safety check on every update:** rebuild the standings from game results and compare them with the published standings. If they differ, keep the last good version, show its time, and flag the problem. This also catches games that don't count, such as the NBA Cup final, which the feed doesn't mark.
+**Safety check on every update:** rebuild the standings from game results and compare them with the published standings. If they differ, keep the last good version, show its time, and flag the problem. This also catches games that don't count, such as the NBA Cup final. (Checked December 25, 2026: ESPN now labels it.)
 
 ### Capacity
 
