@@ -3,13 +3,14 @@ import { tmpdir } from "node:os";
 import { expect, test } from "vitest";
 import { withIds } from "../../src/data/season.ts";
 import { asOf } from "../../src/engine/record.ts";
-import { addDays, lastFullDay } from "../../src/job/build.ts";
+import { addDays, build, lastFullDay } from "../../src/job/build.ts";
 import type { OddsFile, StatusFile, TodayFile } from "../../src/job/files.ts";
 import { LEAGUES } from "../../src/engine/league.ts";
 import { save, updateAll } from "../../src/job/update.ts";
 import { NHL_RULES } from "../../src/engine/rules/nhl.ts";
 import { MLS_RULES } from "../../src/engine/mls/rules.ts";
 import { mlsPast } from "../mls-past.ts";
+import { nbaSample } from "../nba-sample.ts";
 import { mlsSample } from "../mls-sample.ts";
 import { sampleSeason } from "../sample.ts";
 const S = "2026-27", all = withIds(sampleSeason(NHL_RULES[S], 6, 1)), R = { today: 300, past: 60 }, dir = () => mkdtempSync(`${tmpdir()}/odds-`);
@@ -73,8 +74,8 @@ test("results from a night still in progress wait for the rest of it", () => {
 });
 
 test("one league's trouble never touches the other", async () => {
-  const root = dir(), mls = mlsSample(MLS_RULES["2027"], 3, 0), job = { root, today: "2027-02-10", now: "t1", runs: R };
-  const good: NonNullable<Parameters<typeof updateAll>[0]["fetch"]> = async id => ({ ok: true, source: "espn", notes: [], games: id === "nhl" ? games : withIds(mls) });
+  const root = dir(), nba = withIds(nbaSample(2, 0)), mls = mlsSample(MLS_RULES["2027"], 3, 0), job = { root, today: "2027-02-10", now: "t1", runs: R };
+  const good: NonNullable<Parameters<typeof updateAll>[0]["fetch"]> = async id => ({ ok: true, source: "espn", notes: [], games: id === "nhl" ? games : id === "nba" ? nba : withIds(mls) });
   expect(await updateAll({ ...job, fetch: good })).toEqual([]);
   const at = (l: string, f: string) => readFileSync(`${root}/${l}/${f}`, "utf8"), before = at("mls/2027", "odds.json");
   expect(await updateAll({ ...job, now: "t2", fetch: async (...a) => { if (a[0] === "mls") throw new Error("feed down"); return good(...a); } })).toEqual(["mls"]);
@@ -91,3 +92,10 @@ test("a season that's long over is left as it is, without asking for scores", as
   expect(load(at)).toEqual(a); expect(JSON.parse(readFileSync(`${root}/mls/current.json`, "utf8"))).toEqual({ season: "2026" });
   expect(await updateAll({ root, today: addDays(done.at(-1)!.date, 5), now: "t2", runs: R, only: "mls", season: "2026", fetch })).toEqual(["mls"]); // late corrections still count
 }, 60000);
+
+test("the NBA's season file carries both numbers, day by day", () => {
+  const out = build(LEAGUES.nba.open("2025-26"), withIds(nbaSample(3, 0.05)), null, "2025-10-26", { today: 200, past: 100 }), d = out.odds.days;
+  for (const x of d) { expect(x.playIn!.strength).toHaveLength(30); x.playIn!.strength.forEach((p, i) => expect(p).toBeGreaterThanOrEqual(x.strength[i])); }
+  expect(d.at(-1)!.playIn!.strength[0]).toBe(out.today.modes.strength[out.odds.teams[0]].playIn);
+}, 60000);
+test("NBA season handover", () => expect(["2026-12-25", "2027-09-30"].map(d => LEAGUES.nba.current(d))).toEqual(["2026-27", "2026-27"]));

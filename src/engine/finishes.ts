@@ -5,7 +5,7 @@ import { records } from "./record.ts";
 import { finish, type NhlRules } from "./rules/nhl.ts";
 import type { Game, Outcome, TeamId } from "./types.ts";
 
-export interface TeamFinishes { in: number; out: number; unclear: number; waysIn: Condition[][]; waysOut: Condition[][] }
+export interface TeamFinishes { in: number; out: number; unclear: number; waysIn: Condition[][]; waysOut: Condition[][]; /** Where some places only reach a play-in: how many finishes land there, and ways to be sure of at least that. `in` then means straight in. */ playIn?: { count: number; ways: Condition[][] } }
 export interface Finishes { gamesThatMatter: number; unlocksAt: number; total?: number; teams?: Record<TeamId, TeamFinishes> }
 /** Every combination of the games that matter, one bit per combination. */
 export interface Table { games: Game[]; /** Results counted per game. */ results: number; total: number; made: Map<TeamId, Uint32Array>; missed: Map<TeamId, Uint32Array>; holds(set: Condition[], bits: Uint32Array): boolean }
@@ -100,7 +100,7 @@ export function tableOf(play: Game[], results: Outcome[], made: Map<TeamId, Uint
   return { games: play, results: results.length, total, made, missed, holds };
 }
 
-const count = (b: Uint32Array) => { let n = 0; for (let x of b) { while (x) { x &= x - 1; n++; } } return n; };
+export const count = (b: Uint32Array) => { let n = 0; for (let x of b) { while (x) { x &= x - 1; n++; } } return n; };
 
 export function finishes(rules: NhlRules, games: Game[], conference: string, table = enumerate(rules, games, conference), limit = LIMIT): Finishes {
   const matter = gamesThatMatter(rules, games, conference).games.length, unlocksAt = Math.floor(Math.log(limit) / Math.log(4) + 1e-9);

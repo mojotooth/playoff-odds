@@ -13,6 +13,8 @@ export interface Scenarios {
   magic: number | null;
   /** Proven: nothing that night can clinch a place or end the season. Without it, a set too long to list might. */
   quiet: boolean;
+  /** Where some places only reach a play-in: ways to be sure of at least that, and the wins that guarantee it. `clinch` then means a place in the bracket. */
+  playIn?: { clinch: Condition[][]; magic: number | null };
 }
 
 /** What a night's games could settle for one team. With a `table` of every finish, answers are exact; without, proven but sometimes a day late. */

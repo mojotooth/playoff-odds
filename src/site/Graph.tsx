@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { LeagueId } from "../engine/league.ts";
 import type { TeamId } from "../engine/types.ts";
 import { TEAMS } from "./colors.ts";
-import { Pitch, Rink } from "./surfaces.tsx";
+import { Court, Pitch, Rink } from "./surfaces.tsx";
 import { dayDate, shortDate } from "./format.ts";
 
 interface Props { league: LeagueId; teams: TeamId[]; days: { date: string; odds: number[] }[]; total: number; follow: TeamId; day: number; onDay(i: number): void }
@@ -42,10 +42,10 @@ export function Graph({ league, teams, days, total, follow, day, onDay }: Props)
   return <>
     <div class={`rink ${league}`} ref={box} onPointerDown={e => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") at(e); }} onPointerMove={e => held.current && at(e)} onPointerUp={e => { if (held.current) at(e); held.current = false; }} onPointerCancel={() => { held.current = false; }}>
       {w > 0 && <svg width={w} height={h} role="img" aria-label={`Playoff odds by day, with ${look.city} highlighted`}>
-        {league === "mls" ? <Pitch w={w} h={h} Y={Y} /> : <Rink w={w} Y={Y} />}
+        {league === "mls" ? <Pitch w={w} h={h} Y={Y} /> : league === "nba" ? <Court w={w} h={h} Y={Y} /> : <Rink w={w} Y={Y} />}
         <clipPath id="past"><rect x="0" y="0" width={x} height={h} /></clipPath>
         <g clip-path="url(#past)" fill="none" stroke-linejoin="round">
-          {others.map(i => <path key={i} d={line(i)} stroke="#10131a" stroke-opacity={league === "mls" ? ".5" : ".3"} stroke-width="1.4" />)}
+          {others.map(i => <path key={i} d={line(i)} stroke="#10131a" stroke-opacity={league === "nhl" ? ".3" : ".5"} stroke-width="1.4" />)}
           <path d={line(me)} stroke="#fff" stroke-width="10" />
           {look.edge && <path d={line(me)} stroke={look.edge} stroke-width="7.5" />}
           <path d={line(me)} stroke={look.line} stroke-width="4.5" />

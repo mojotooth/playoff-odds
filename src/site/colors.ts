@@ -22,7 +22,15 @@ const MLS: Record<TeamId, Look> = {
   ORL: w("Orlando", "#5f249f"), PHI: w("Philadelphia", "#051c2c"), POR: w("Portland", "#2c5234"), RBNY: w("NY Red Bulls", "#ba0c2f"), RSL: w("Salt Lake", "#9d2235"), SD: w("San Diego", "#252a36"),
   SEA: b("Seattle", "#2cc84d"), SJ: w("San Jose", "#003da5"), SKC: b("Kansas City", "#a7bcd6"), STL: w("St. Louis", "#e0004d"), TOR: w("Toronto", "#a6192e"), VAN: w("Vancouver", "#13294b"),
 };
-export const LOOKS: Record<LeagueId, Record<TeamId, Look>> = { nhl: NHL, mls: MLS };
+/** Each team's official colors from trucolor.net's NBA page, December 2026: the one fans know it by. */
+const NBA: Record<TeamId, Look> = {
+  ATL: w("Atlanta", "#c8102e"), BKN: w("Brooklyn", "#010101"), BOS: w("Boston", "#007a33"), CHA: w("Charlotte", "#00778b"), CHI: w("Chicago", "#ba0c2f"), CLE: w("Cleveland", "#6f263d"),
+  DAL: w("Dallas", "#0050b5"), DEN: w("Denver", "#0c2340"), DET: w("Detroit", "#1d4289"), GSW: b("Golden State", "#ffc72c"), HOU: w("Houston", "#c8102e"), IND: b("Indiana", "#ffcd00"),
+  LAC: w("LA Clippers", "#0c2340"), LAL: w("LA Lakers", "#330072"), MEM: b("Memphis", "#7d9cc0"), MIA: w("Miami", "#862633"), MIL: w("Milwaukee", "#2c5234"), MIN: w("Minnesota", "#1d4289"),
+  NOP: w("New Orleans", "#0c2340"), NYK: w("New York", "#1d4289"), OKC: w("Oklahoma City", "#0072ce"), ORL: w("Orlando", "#0050b5"), PHI: w("Philadelphia", "#1d4289"), PHX: b("Phoenix", "#cb6015"),
+  POR: w("Portland", "#c8102e"), SAC: w("Sacramento", "#582c83"), SAS: w("San Antonio", "#010101"), TOR: w("Toronto", "#ba0c2f"), UTA: w("Utah", "#330072"), WAS: w("Washington", "#c8102e"),
+};
+export const LOOKS: Record<LeagueId, Record<TeamId, Look>> = { nhl: NHL, mls: MLS, nba: NBA };
 /** Team codes repeat between leagues (MIN, COL), and a page shows one league, so the page sets which looks are in use before drawing. */
 export let TEAMS: Record<TeamId, Look> = NHL;
 export const useLooks = (league: LeagueId): void => { TEAMS = LOOKS[league]; };

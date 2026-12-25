@@ -120,3 +120,7 @@ h3{font-size:17px;margin:18px 0 6px}
 .game.soccer{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}
 .goals .t{grid-template-columns:minmax(0,1fr) 62px 30px 44px 60px}
 .goals .t span:nth-child(4){text-align:right}.goals .hd span:last-child{text-align:right}
+#least{margin:4px 0 0;min-height:1.5em;font-weight:700}#least+#say{margin-top:0}
+.behind .t{grid-template-columns:minmax(0,1fr) 54px 42px minmax(36px,17%) 60px}.behind abbr{text-decoration:none}
+.game.two{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.split{display:flex}.split .half{opacity:.4}

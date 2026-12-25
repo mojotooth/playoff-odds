@@ -24,3 +24,18 @@ export function Pitch({ w, h, Y }: Size & { h: number }) {
     {area(top, 1)}{area(end, -1)}
   </g>;
 }
+
+export function Court({ w, h, Y }: Size & { h: number }) {
+  const c = w / 2, top = Y(1), end = Y(0), mid = Y(0.5), long = end - top, key = Math.min(56, w * 0.13), deep = long * 0.2, three = Math.min(165, w * 0.4), ring = key * 0.62, plank = 26;
+  const half = (y: number, s: 1 | -1) => <>
+    <rect x={c - key} y={s > 0 ? y : y - deep} width={2 * key} height={deep} fill="#c9824a" fill-opacity=".45" />
+    <path d={`M${c - ring} ${y + s * deep}a${ring} ${ring} 0 0 ${s > 0 ? 0 : 1} ${2 * ring} 0`} />
+    <path d={`M${c - three} ${y}v${s * long * 0.09}A${three} ${long * 0.25} 0 0 ${s > 0 ? 0 : 1} ${c + three} ${y + s * long * 0.09}V${y}`} />
+    <path d={`M${c - 15} ${y + s * long * 0.035}h30`} stroke-width="3.5" /><circle cx={c} cy={y + s * (long * 0.035 + 8)} r="6.5" stroke="#d3521d" /></>;
+  return <g fill="none" stroke="#fff" stroke-width="2.5">
+    <rect width={w} height={h} fill="#ecc998" stroke="none" />
+    {Array.from({ length: Math.ceil(w / plank / 2) }, (_, i) => <rect key={i} x={i * plank * 2} width={plank} height={h} fill="#e6bf8a" stroke="none" />)}
+    {half(top, 1)}{half(end, -1)}
+    <path d={`M0 ${top}H${w}M0 ${end}H${w}M0 ${mid}H${w}`} /><circle cx={c} cy={mid} r={Math.min(56, w / 7)} /><circle cx={c} cy={mid} r={Math.min(18, w / 22)} />
+  </g>;
+}

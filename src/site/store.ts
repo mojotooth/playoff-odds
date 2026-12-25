@@ -1,5 +1,6 @@
 import type { LeagueId } from "../engine/league.ts";
 import type { TeamId } from "../engine/types.ts";
+import { LOOKS } from "./colors.ts";
 import type { OddsFile, SeasonFile, StatusFile, TodayFile } from "../job/files.ts";
 export interface Data { league: LeagueId; season: SeasonFile; odds: OddsFile; today: TodayFile; status: StatusFile }
 export async function load(league: LeagueId): Promise<Data> {
@@ -17,7 +18,8 @@ export const saveFavorites = (league: LeagueId, f: TeamId[]): void => keep(KEY(l
 /** The league in the address wins. An address with a team but no league is an NHL link from before MLS was here. */
 export function whichLeague(query: string): LeagueId {
   const q = new URLSearchParams(query), l = q.get("league");
-  if (l === "mls" || l === "nhl") return l;
-  return !q.has("team") && recall(LAST) === "mls" ? "mls" : "nhl";
+  const known = (x: string | null): x is LeagueId => x !== null && Object.hasOwn(LOOKS, x), last = recall(LAST);
+  if (known(l)) return l;
+  return !q.has("team") && known(last) ? last : "nhl";
 }
 export const rememberLeague = (l: LeagueId): void => keep(LAST, l);

@@ -1,4 +1,4 @@
-import { round, type Book } from "../engine/league.ts";
+import { round, type Book, type Night } from "../engine/league.ts";
 import { asOf } from "../engine/record.ts";
 import type { Mode } from "../engine/strength.ts";
 import type { Game } from "../engine/types.ts";
@@ -33,17 +33,19 @@ export function build(book: Book, games: Game[], prev: OddsFile | null, today: s
     const key = keyOf(games, date, book.extra), old = saved.get(date), before = days.at(-1);
     if (old?.key === key) { days.push(old); continue; }
     if (before?.key === key) { days.push({ ...before, date }); continue; } // no games that day
-    const state = asOf(games, date), odds = (m: Mode) => { const p = book.run(state, m, runs.past, SEED).playoffs; return teams.map(t => round(p.get(t)!)); };
-    days.push({ date, key, strength: odds("strength"), coin: odds("coin"), status: teams.map(t => book.status(state, t)) });
+    const state = asOf(games, date), odds = (m: Mode) => { const r = book.run(state, m, runs.past, SEED), list = (p: Map<string, number>) => teams.map(t => round(p.get(t)!)); return { all: list(r.playoffs), some: r.playIn && list(r.playIn) }; }, strength = odds("strength"), coin = odds("coin");
+    days.push({ date, key, strength: strength.all, coin: coin.all, status: teams.map(t => book.status(state, t)), ...(book.atLeast ? { playIn: { strength: strength.some!, coin: coin.some!, status: teams.map(t => book.atLeast!(state, t)) } } : {}) });
     computed++;
   }
   const state = asOf(games, through), modes = {} as TodayFile["modes"], last = { ...days.at(-1)! };
   for (const m of MODES) {
     modes[m] = book.run(state, m, runs.today, SEED, next ?? undefined).teams();
+    if (last.playIn) last.playIn = { ...last.playIn, [m]: teams.map(t => modes[m][t].playIn!) };
     last[m] = teams.map(t => modes[m][t].playoffs); // the graph's last point is the same number shown on the page
   }
   days[days.length - 1] = last;
-  const night = next ? book.night(state, next) : { scenarios: {}, finishes: {}, settled: {} };
+  const night: Night = next ? book.night(state, next) : { scenarios: {}, finishes: {}, settled: {} };
   if (Object.keys(night.settled).length) last.status = last.status.map((x, i) => night.settled[teams[i]] ?? x);
+  if (last.playIn && night.atLeast) last.playIn.status = last.playIn.status.map((x, i) => night.atLeast![teams[i]] ?? x);
   return { odds: { teams, days }, today: { through, next, modes, scenarios: night.scenarios, finishes: night.finishes }, computed };
 }

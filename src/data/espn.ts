@@ -7,13 +7,14 @@ import { outcomeOf, type Published } from "./nhlApi.ts";
 const SITE = "https://site.api.espn.com/apis";
 const CODES: Record<string, TeamId> = { LA: "LAK", NJ: "NJD", SJ: "SJS", TB: "TBL", UTAH: "UTA", WAS: "WSH", MON: "MTL" };
 const code = (a: string): TeamId => CODES[a] ?? a;
-interface Raw { events: { id: string; date: string; season: { type: number; slug?: string }; status: { type: { name: string; completed: boolean; detail: string } }; competitions: { competitors: { homeAway: string; score?: string; team: { abbreviation: string } }[] }[] }[] }
+interface Raw { events: { id: string; date: string; season: { type: number; slug?: string }; status: { type: { name: string; completed: boolean; detail: string } }; competitions: { type?: { abbreviation?: string }; notes?: { headline?: string }[]; competitors: { homeAway: string; score?: string; team: { abbreviation: string } }[] }[] }[] }
 interface RawTable { children?: RawTable[]; standings?: { entries: { team: { abbreviation: string }; stats: { name: string; value: number }[] }[] } }
 
 const eastern = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 export const easternDate = (iso: string | number): string => eastern.format(new Date(iso));
 /** Which ESPN pages hold a league, and how to read them. */
-export type Feed = "hockey/nhl" | "soccer/usa.1";
+export type Feed = "hockey/nhl" | "soccer/usa.1" | "basketball/nba";
+const NBA_CODES: Record<string, TeamId> = { GS: "GSW", SA: "SAS", NY: "NYK", NO: "NOP", UTAH: "UTA", WSH: "WAS" };
 const MLS_SEASONS = ["regular-season", "sprint-season"];
 const DETAIL = { Final: "REG", "Final/OT": "OT", "Final/SO": "SO" } as const;
 
@@ -24,20 +25,25 @@ const DETAIL = { Final: "REG", "Final/OT": "OT", "Final/SO": "SO" } as const;
 export const OVERRIDES: Record<string, { home: number; away: number; how?: "REG" | "OT" | "SO" } | "undated"> = {};
 
 export function parseEspnDay(json: unknown, teams: Set<TeamId>, feed: Feed = "hockey/nhl"): Game[] {
-  const soccer = feed === "soccer/usa.1", code = (a: string): TeamId => soccer ? a : CODES[a] ?? a;
+  const soccer = feed === "soccer/usa.1", hoops = feed === "basketball/nba", code = (a: string): TeamId => soccer ? a : (hoops ? NBA_CODES : CODES)[a] ?? a;
   return (json as Raw).events.flatMap((e): Game[] => {
-    if (soccer ? !MLS_SEASONS.includes(e.season.slug ?? "") : e.season.type !== 2) return [];
+    const playIn = hoops && e.season.type === 5;
+    if (soccer ? !MLS_SEASONS.includes(e.season.slug ?? "") : e.season.type !== 2 && !playIn) return [];
+    // The NBA Cup final is listed with the regular season but doesn't count.
+    const { type, notes } = e.competitions[0];
+    if (hoops && (type?.abbreviation === "CC" || notes?.some(n => /(cup|tournament) championship/i.test(n.headline ?? "")))) return [];
     const side = (s: string) => e.competitions[0].competitors.find(c => c.homeAway === s)!, h = side("home"), a = side("away");
-    const game: Game = { id: e.id, date: easternDate(e.date), home: code(h.team.abbreviation), away: code(a.team.abbreviation) };
+    const game: Game = { id: e.id, date: easternDate(e.date), home: code(h.team.abbreviation), away: code(a.team.abbreviation), ...(playIn ? { playIn: true as const } : {}) };
     if (!teams.has(game.home) || !teams.has(game.away)) return []; // all-star style events
     const fixed = OVERRIDES[e.id];
-    if (fixed) return [fixed === "undated" ? { ...game, tbd: true } : { ...game, outcome: soccer ? (fixed.home > fixed.away ? "H" : fixed.home < fixed.away ? "A" : "D") : outcomeOf(fixed.home, fixed.away, fixed.how ?? "REG"), homeGoals: fixed.home, awayGoals: fixed.away }];
+    if (fixed) return [fixed === "undated" ? { ...game, tbd: true } : { ...game, outcome: soccer || hoops ? (fixed.home > fixed.away ? "H" : fixed.home < fixed.away ? "A" : "D") : outcomeOf(fixed.home, fixed.away, fixed.how ?? "REG"), homeGoals: fixed.home, awayGoals: fixed.away }];
     const { name, completed, detail } = e.status.type;
     if (/POSTPONED|CANCELED|SUSPENDED|ABANDONED/.test(name)) return [{ ...game, tbd: true }];
     if (!completed) return [game];
     const how = DETAIL[detail as keyof typeof DETAIL], hg = Number(h.score), ag = Number(a.score);
     if (soccer && name === "STATUS_FULL_TIME" && h.score && a.score && Number.isInteger(hg) && Number.isInteger(ag)) return [{ ...game, outcome: hg > ag ? "H" : hg < ag ? "A" : "D", homeGoals: hg, awayGoals: ag }];
-    if (soccer || !how || !(hg !== ag)) throw new Error(`Add it to OVERRIDES in src/data/espn.ts: ESPN game ${e.id} (${game.away} at ${game.home}, ${game.date}) is final but reads "${detail}" ${ag}-${hg}`);
+    if (hoops && name === "STATUS_FINAL" && h.score && a.score && hg !== ag) return [{ ...game, outcome: hg > ag ? "H" : "A", homeGoals: hg, awayGoals: ag }];
+    if (soccer || hoops || !how || !(hg !== ag)) throw new Error(`Add it to OVERRIDES in src/data/espn.ts: ESPN game ${e.id} (${game.away} at ${game.home}, ${game.date}) is final but reads "${detail}" ${ag}-${hg}`);
     return [{ ...game, outcome: outcomeOf(hg, ag, how), homeGoals: hg, awayGoals: ag }];
   });
 }
@@ -80,4 +86,17 @@ export function readMlsTable(json: unknown): TableRow[] {
     const v = (n: string) => e.stats.find(s => s.name === n)?.value ?? NaN;
     return { team: e.team.abbreviation, gp: v("gamesPlayed"), pts: v("points"), w: v("wins"), d: v("ties"), l: v("losses"), gf: v("pointsFor"), ga: v("pointsAgainst"), deducted: v("deductions") || 0 };
   });
+}
+
+export interface NbaRow { team: TeamId; w: number; l: number; diff: number }
+export async function fetchNbaTable(season: string): Promise<NbaRow[]> {
+  return readNbaTable(await getJson(`${SITE}/v2/sports/basketball/nba/standings?season=${Number(season.slice(0, 4)) + 1}&level=3`));
+}
+export function readNbaTable(json: unknown): NbaRow[] {
+  const rows: NbaRow[] = [], walk = (t: RawTable): void => {
+    t.children?.forEach(walk);
+    for (const e of t.standings?.entries ?? []) { const v = (n: string) => e.stats.find(s => s.name === n)?.value ?? NaN, a = e.team.abbreviation; rows.push({ team: NBA_CODES[a] ?? a, w: v("wins"), l: v("losses"), diff: v("pointDifferential") }); }
+  };
+  walk(json as RawTable);
+  return rows;
 }

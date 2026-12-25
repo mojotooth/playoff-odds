@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { LeagueId } from "../engine/league.ts";
+import { LEAGUES, type LeagueId } from "../engine/league.ts";
 import type { SeasonFile, TeamToday } from "../job/files.ts";
 import type { Status } from "../engine/proof.ts";
 import type { Mode } from "../engine/strength.ts";
@@ -14,7 +14,7 @@ const DAYS = 3;
 
 export function WhatIf({ league, season, teams, team, mode, base, settled, link }: Props) {
   const [picks, setPicks] = useState<Pick[]>(link.picks), [shown, setShown] = useState(DAYS), [scope, setScope] = useState<"conf" | "team">("conf"), [answer, setAnswer] = useState<Answer | null>(null), [busy, setBusy] = useState(false), [copied, setCopied] = useState<string | null>(null);
-  const draws = league === "mls", worker = useRef<Worker | null>(null), ask = useRef(0), box = useRef<HTMLElement>(null);
+  const { draws, overtime } = LEAGUES[league], worker = useRef<Worker | null>(null), ask = useRef(0), box = useRef<HTMLElement>(null);
   useEffect(() => { const w = worker.current = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }); w.onmessage = (e: MessageEvent<Answer>) => { if (e.data.id === ask.current) { setAnswer(e.data); setBusy(false); } }; return () => w.terminate(); }, []);
   useEffect(() => {
     setCopied(null); const id = ++ask.current;
@@ -37,8 +37,8 @@ export function WhatIf({ league, season, teams, team, mode, base, settled, link 
     {link.ignored > 0 && <p class="late" role="note">{link.ignored} {link.ignored === 1 ? "pick" : "picks"} in this link couldn't be used. {link.ignored === 1 ? "It" : "They"} may be from another season.</p>}
     <div class="modes"><label><input type="radio" name="scope" checked={scope === "conf"} onChange={() => { setScope("conf"); setShown(DAYS); }} />All games</label><label><input type="radio" name="scope" checked={scope === "team"} onChange={() => { setScope("team"); setShown(DAYS * 2); }} />Only {city(team)}</label></div>
     <div class="cols"><div>
-      {upcoming.slice(0, shown).map(([date, list]) => <div key={date}><h3>{date === "tbd" ? "Date not set" : longDate(date)}</h3>{list.map(g => { if (draws) return three(g); const o = chosen.get(g.id); return <div class="game" key={g.id}>{row(g, "away")}<span>at</span>{row(g, "home")}
-        <label class={o ? "" : "off"}><input type="checkbox" disabled={!o} checked={o?.length === 2} aria-label={`${city(g.away)} at ${city(g.home)} goes to overtime`} onChange={e => set(g.id, (o![0] + (e.currentTarget.checked ? "O" : "")) as Pick["outcome"])} />OT</label></div>; })}</div>)}
+      {upcoming.slice(0, shown).map(([date, list]) => <div key={date}><h3>{date === "tbd" ? "Date not set" : longDate(date)}</h3>{list.map(g => { if (draws) return three(g); const o = chosen.get(g.id); return <div class={`game${overtime ? "" : " two"}`} key={g.id}>{row(g, "away")}<span>at</span>{row(g, "home")}
+        {overtime && <label class={o ? "" : "off"}><input type="checkbox" disabled={!o} checked={o?.length === 2} aria-label={`${city(g.away)} at ${city(g.home)} goes to overtime`} onChange={e => set(g.id, (o![0] + (e.currentTarget.checked ? "O" : "")) as Pick["outcome"])} />OT</label>}</div>; })}</div>)}
       {shown < upcoming.length && <button class="more" onClick={() => setShown(shown + 5)}>Show more days</button>}
     </div>
     <div>{listed.length > 0 && <><h3 id="picks-title">Your picks</h3><ul class="picked" aria-labelledby="picks-title">{listed.map(({ g, o }) => { const home = o[0] === "H", what = o === "D" ? `${city(g.home)} and ${city(g.away)} draw` : `${city(home ? g.home : g.away)} beats ${city(home ? g.away : g.home)}${o.length === 2 ? " in overtime" : ""}`;

@@ -5,7 +5,7 @@ import type { Game, TeamId } from "./types.ts";
 export type Status = "clinched" | "eliminated" | "open";
 
 /** Can `need[i]` tokens be handed to each player, when each match (a pair) has one token for either side? */
-function assignable(need: number[], matches: [number, number][]): boolean {
+export function assignable(need: number[], matches: [number, number][]): boolean {
   if (need.reduce((a, b) => a + b, 0) > matches.length) return false;
   const owner = new Int16Array(matches.length).fill(-1), of = need.map((_, i) => matches.flatMap((m, k) => m[0] === i || m[1] === i ? [k] : []));
   let seen: Uint8Array;
@@ -21,7 +21,7 @@ function assignable(need: number[], matches: [number, number][]): boolean {
 }
 
 /** Does every match have a winner without anyone going over their cap? */
-function placeable(cap: number[], matches: [number, number][]): boolean {
+export function placeable(cap: number[], matches: [number, number][]): boolean {
   const won: number[][] = cap.map(() => []), at = new Int16Array(matches.length).fill(-1);
   let seen: Uint8Array;
   const place = (k: number): boolean => {
@@ -36,7 +36,7 @@ function placeable(cap: number[], matches: [number, number][]): boolean {
   return matches.every((_, k) => { seen = new Uint8Array(cap.length); return place(k); });
 }
 
-function* choose<T>(from: T[], k: number, start = 0): Generator<T[]> {
+export function* choose<T>(from: T[], k: number, start = 0): Generator<T[]> {
   if (k === 0) { yield []; return; }
   for (let i = start; i <= from.length - k; i++) for (const rest of choose(from, k - 1, i + 1)) yield [from[i], ...rest];
 }

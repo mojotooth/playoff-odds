@@ -12,7 +12,7 @@ export function encodePicks(team: TeamId, picks: Pick[], mode: Mode, { league, s
 /** Reads a shared link. Games played since then keep their real results; anything unreadable is skipped. */
 export function decodePicks(query: string, games: Game[], { league, season }: Where): Link {
   const q = new URLSearchParams(query), team = q.get("team") ?? "", out: Link = { picks: [], replaced: [], ignored: 0 }, byId = new Map(games.map(g => [g.id, g])), seen = new Set<string>();
-  const good = league === "mls" ? /^[HDA]$/ : /^[HA]O?$/;
+  const good = league === "mls" ? /^[HDA]$/ : league === "nba" ? /^[HA]$/ : /^[HA]O?$/;
   if (Object.hasOwn(LOOKS[league], team)) out.team = team;
   if (q.get("odds") === "coin") out.mode = "coin";
   const other = q.has("season") && q.get("season") !== season; // game names repeat every year

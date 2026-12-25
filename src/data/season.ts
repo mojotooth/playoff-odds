@@ -1,6 +1,8 @@
 import { mlsRecords, mlsTeams, type MlsRules } from "../engine/mls/rules.ts";
+import { nbaRecords, nbaTeams, regular, type NbaRules } from "../engine/nba/rules.ts";
 import { records } from "../engine/record.ts";
 import type { Game, TeamId } from "../engine/types.ts";
+import type { NbaRow } from "./espn.ts";
 import type { Published } from "./nhlApi.ts";
 
 export type Source = "espn" | "nhl";
@@ -83,6 +85,26 @@ export function reconcileMls(rules: MlsRules, espn: Game[] | null, table: TableR
     if (bad.length) problems.push(`${t}: ${bad.map(f => `${f} ${r[f]}, published ${p[f]}`).join("; ")}`);
   }
   return problems.length ? { ok: false, problems: problems.map(p => `espn: ${p}`) } : { ok: true, source: "espn", games, notes: [], ...(Object.keys(deductions).length ? { deductions } : {}) };
+}
+
+/** ESPN's game pages and its standings pick up scoring corrections separately, so a few points of difference are expected. */
+const DRIFT = 5;
+/** Like soccer, one feed checked against its own table. Wins and losses must match exactly. */
+export function reconcileNba(rules: NbaRules, espn: Game[] | null, table: NbaRow[], { today = "2000-01-01", last = [] }: Known = {}): Check {
+  if (!espn) return { ok: false, problems: ["espn: no data"] };
+  const teams = nbaTeams(rules), reg = settleDates(regular(espn), today, regular(last)), extra = espn.filter(g => g.playIn), recs = nbaRecords(rules, reg), notes: string[] = [];
+  // Until the Cup's knockout games are set in December, some teams have two dates still to come.
+  const problems = today < `${rules.start.slice(0, 4)}-12-20` ? [] : unevenSchedule(reg, teams), recent = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+  for (const t of teams) {
+    const p = table.find(r => r.team === t), r = recs.get(t)!;
+    if (!p) { problems.push(`${t} is missing from the published standings`); continue; }
+    if (p.w === r.w && p.l === r.l) { const off = Math.abs(p.diff - (r.gf - r.ga)); if (!(off <= DRIFT)) problems.push(`${t}: point difference ${r.gf - r.ga}, published ${p.diff}`); continue; }
+    // Right after a game ends, the standings can be one result behind.
+    const g = reg.findLast(g => g.outcome && (g.home === t || g.away === t)), won = g && (g.outcome === "H") === (g.home === t);
+    if (g && g.date >= recent && p.w === r.w - (won ? 1 : 0) && p.l === r.l - (won ? 0 : 1)) { notes.push(`${t}: standings are one game behind`); continue; }
+    problems.push(`${t}: ${r.w}-${r.l}, published ${p.w}-${p.l}`);
+  }
+  return problems.length ? { ok: false, problems: problems.map(p => `espn: ${p}`) } : { ok: true, source: "espn", games: withIds([...reg, ...extra]), notes };
 }
 
 export interface Known { today?: string; last?: Game[] }

@@ -14,6 +14,8 @@ export interface Game {
   lostPoint?: true;
   /** Postponed, or stuck without a result: `date` is only the season's last day until a real one is set. */
   tbd?: true;
+  /** An NBA play-in game: after the regular season, and not in the standings. */
+  playIn?: true;
   homeGoals?: number;
   awayGoals?: number;
 }
