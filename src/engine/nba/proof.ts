@@ -1,6 +1,6 @@
 import { assignable, choose, placeable, type Status, type Suppose } from "../proof.ts";
 import type { Game, TeamId } from "../types.ts";
-import { nbaConference, nbaFinish, nbaRecords, playInState, regular, type NbaRules } from "./rules.ts";
+import { DRIFT, nbaConference, nbaFinish, nbaRecords, playInState, regular, type NbaRules } from "./rules.ts";
 
 /** Top six (straight in), top ten (at least the play-in), or the bracket itself, play-in included. */
 export type NbaGoal = "direct" | "playIn" | "playoffs";
@@ -55,12 +55,12 @@ export function nbaStatus(rules: NbaRules, games: Game[], team: TeamId, goal: Nb
     const ten = nbaStatus(rules, games, team, "playIn", suppose);
     if (ten === "eliminated" || suppose || !regular(games).every(g => g.outcome)) return ten === "eliminated" ? ten : "open";
     // The regular season is over, so the play-in decides.
-    const conf = nbaConference(rules, team), f = nbaFinish(rules, games), order = [...conf].sort((a, b) => f.get(a)!.place - f.get(b)!.place).slice(rules.direct, rules.playIn);
+    const conf = nbaConference(rules, team), f = nbaFinish(rules, games, undefined, DRIFT), order = [...conf].sort((a, b) => f.get(a)!.place - f.get(b)!.place).slice(rules.direct, rules.playIn);
     if (six === "open" || ten === "open" || order.some(t => f.get(t)!.span[0] !== f.get(t)!.span[1])) return "open";
     const s = playInState(order, games);
     return s.seven === team || s.eight === team ? "clinched" : s.out.includes(team) ? "eliminated" : "open";
   }
   const k = goal === "direct" ? rules.direct : rules.playIn;
-  if (!suppose && regular(games).every(g => g.outcome)) { const [best, worst] = nbaFinish(rules, games).get(team)!.span; return worst <= k ? "clinched" : best > k ? "eliminated" : "open"; }
+  if (!suppose && regular(games).every(g => g.outcome)) { const [best, worst] = nbaFinish(rules, games, undefined, DRIFT).get(team)!.span; return worst <= k ? "clinched" : best > k ? "eliminated" : "open"; }
   return prove(rules, games, team, k, suppose);
 }

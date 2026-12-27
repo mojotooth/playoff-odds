@@ -62,3 +62,18 @@ test("real seasons: no early call is ever wrong, and the final days are quick", 
   }
   console.log(`${calls} calls, none wrong; ${late} cases where the full list knew before the quick proof; slowest ${slow.toFixed(0)} ms`);
 }, 300000);
+
+test("a team locked into the play-in is told so, and only when it's true", () => {
+  const rules = NBA_RULES["2025-26"], games = regular(nbaPast("2025-26").games), state = asOf(games, "2026-04-11"), f = nbaFinish(rules, games);
+  let locked = 0;
+  for (const c of Object.keys(rules.conferences)) { const table = nbaEnumerate(rules, state, c); for (const t of Object.values(rules.conferences[c]).flat()) { const s = nbaScenarios(rules, state, "2026-04-12", t, table); if (s.playIn?.locked) { locked++; expect([t, f.get(t)!.place > 6 && f.get(t)!.place <= 10, s.clinch.length + s.eliminate.length + s.playIn.clinch.length]).toEqual([t, true, 0]); } } }
+  expect(locked).toBeGreaterThan(3);
+});
+test("a place resting on a point difference the feeds could disagree about stays open", () => {
+  let near = 0;
+  for (let seed = 1; seed <= 6000; seed++) {
+    const [a, b] = SHAPES[seed % 5], rules = tiny(a, b, seed % 2 === 0), games = tinyLeague(rules, seed, 0), i = seed % games.length, g = games[i], moved = games.map((x, k) => k === i ? { ...g, ...(g.outcome === "H" ? { homeGoals: g.homeGoals! + 3 } : { awayGoals: g.awayGoals! + 3 }) } : x);
+    for (const t of nbaTeams(rules)) for (const goal of ["direct", "playIn"] as const) { const x = nbaStatus(rules, games, t, goal), y = nbaStatus(rules, moved, t, goal); if (x !== y) near++; if (x !== "open" && y !== "open") expect([seed, t, goal, x]).toEqual([seed, t, goal, y]); }
+  }
+  expect(near).toBeGreaterThan(0);
+});

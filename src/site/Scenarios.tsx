@@ -12,6 +12,7 @@ export function Scenarios({ team, status, least, now, games }: { team: TeamId; s
   const us = city(team);
   if (status !== "open") return <p>{us} {status === "clinched" ? "has clinched a playoff place." : "is out of the playoffs."}</p>;
   if (!now) return null;
+  if (now.playIn?.locked) return <p>{us} is locked into the play-in. No game before it can change that.</p>;
   const two = now.playIn, some = two && least === "open" ? two.clinch : [], sure = (n: number, unit: string, what: string) => <p>{n === 1 ? `One more ${unit} guarantees` : `${n} more ${unit}s guarantee`} {what}, whatever anyone else does.</p>;
   return <>
     {two && least === "clinched" && <p>{us} has clinched at least the play-in.</p>}

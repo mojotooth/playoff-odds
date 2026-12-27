@@ -80,8 +80,11 @@ export function nbaScenarios(rules: NbaRules, games: Game[], date: string, team:
   const reg = regular(games);
   if (reg.every(g => g.outcome)) return playInNight(rules, games, date, team);
   const points = nbaRecords(rules, reg), conference = nbaConference(rules, team), ask = (goal: "direct" | "playIn") => search({ conference, points, win: 1, half: 41, status: () => nbaStatus(rules, reg, team, goal), supposed: (g, s) => nbaStatus(rules, g, team, goal, s), needs: WIN, toClinch: WIN, toGoOut: WIN }, reg, date, team, table?.[goal]);
-  const six = ask("direct"), ten = ask("playIn"), shut = (goal: "direct" | "playIn") => nbaStatus(rules, reg, team, goal) !== "open";
-  return { clinch: six.clinch, eliminate: ten.eliminate, magic: six.magic, quiet: (six.quiet || shut("direct")) && (ten.quiet || shut("playIn")) && !(shut("direct") && shut("playIn")), playIn: { clinch: ten.clinch, magic: ten.magic } };
+  const six = ask("direct"), ten = ask("playIn"), state = (goal: "direct" | "playIn"): Status => {
+    const s = nbaStatus(rules, reg, team, goal), t = table?.[goal], all = (m: Map<string, Uint32Array>) => count(m.get(team)!) === t!.total;
+    return s !== "open" || !t?.made.has(team) ? s : all(t.made) ? "clinched" : all(t.missed) ? "eliminated" : "open";
+  }, a = state("direct"), b = state("playIn");
+  return { clinch: six.clinch, eliminate: ten.eliminate, magic: six.magic, quiet: (six.quiet || a !== "open") && (ten.quiet || b !== "open") && (a === "open" || b === "open"), playIn: { clinch: ten.clinch, magic: ten.magic, ...(a === "eliminated" && b === "clinched" ? { locked: true as const } : {}) } };
 }
 
 /** In the play-in only a team's own game matters. */

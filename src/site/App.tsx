@@ -74,9 +74,12 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
   // The play-in's games are only listed once the regular season is over.
   const waiting = !today.next && file.days[last].playIn !== undefined && file.days[last].status.includes("open"), over = !today.next && !waiting, upcoming = LEAGUES[league].upcoming(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   const wrap = over && isNow ? `The ${season.season} regular season is over. ${at(last) === "clinched" ? `${look.city} made the playoffs.` : at(last) === "eliminated" ? `${look.city} missed the playoffs.` : ""}${upcoming ? ` The ${upcoming.season} season arrives here ${longDate(upcoming.from)}.` : ""}` : null;
-  const row = file.teams.indexOf(team), some = file.days[day].playIn, leastNow = some?.status[row], played = book.records(season.games).get(team)!.gp >= 82;
-  const least = !some ? null : at(day) !== "open" ? !(played && day === last) ? at(day) === "clinched" ? "Clinched a top-six place" : "Can't reach the play-in" : now.spots.DIRECT ? "Finished in the top six" : at(day) === "clinched" ? "Got in through the play-in" : now.playIn ? "Lost in the play-in" : "Finished outside the top ten"
-    : played && day === last ? "In the play-in" : leastNow === "clinched" ? "Clinched at least the play-in" : `${odds(some[mode][row])} to reach at least the play-in`;
+  const row = file.teams.indexOf(team), some = file.days[day].playIn, leastNow = some?.status[row], played = season.games.every(g => g.playIn || g.outcome);
+  // By the last regular day every place is known, so later days describe how the team finished, not what it had clinched.
+  const done = played && file.days[day].date >= season.games.reduce((d, g) => !g.playIn && g.date > d ? g.date : d, "");
+  const least = !some ? null
+    : done ? (now.spots.DIRECT === 1 ? "Finished in the top six" : at(day) === "clinched" ? "Got in through the play-in" : at(day) === "open" ? "In the play-in" : leastNow === "clinched" ? "Lost in the play-in" : "Finished outside the top ten")
+    : at(day) === "clinched" ? "Clinched a top-six place" : at(day) === "eliminated" ? "Can't reach the play-in" : leastNow === "clinched" ? "Clinched at least the play-in" : `${odds(some[mode][row])} to reach at least the play-in`;
   const late = over ? null : status.problem ? "The latest scores couldn't be confirmed, so these are the last good numbers." : Date.now() - Date.parse(status.updatedAt) > 36 * 36e5 ? "The scheduled update is running late." : null;
   return <>
     <header class="arena"><div class="w">
@@ -99,9 +102,9 @@ function Page({ data: { league, season, odds: file, today, status } }: { data: D
       <section id="standings"><h2>{conf![0]}</h2><p class="sub">{league === "nba" ? "The top six go straight in. Seventh to tenth meet in the play-in for the last two places." : draws ? `The top ${book.places} get in.` : "Top three in each division, plus two wild cards."} Tap a team to follow it.</p><Standings follow={team} onPick={pick} groups={table} draws={draws} wins={unit === "wins"} lines={teams.map((t, i) => ({ team: t, rec: recs.get(t)!, p: days[day].odds[i], status: file.days[day].status[file.teams.indexOf(t)] }))} /></section>
       {isNow && today.next && <>
         <section><h2>Every possible finish</h2><Finishes name={conf![0]} follow={team} data={today.finishes[conf![0]]} now={today.modes[mode]} games={games} draws={draws} playIn={played && file.days[last].playIn !== undefined} gaps={draws ? new Map(teams.map(t => [t, recs.get(t)!.gf - recs.get(t)!.ga])) : undefined} /></section>
-        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} league={league} places={book.places} played={played} /></section>
+        <section><h2>Where they finish</h2><p class="sub">Chance of each spot.</p><Spots now={now} status={at(last)} league={league} places={book.places} played={played} locked={today.scenarios[team]?.playIn?.locked} /></section>
         {!played && <section><h2>{unit === "wins" ? "Wins it takes" : "Points it takes"}</h2><p class="sub">Finish with this many, get in this often.</p><Points now={now} unit={unit} /></section>}
-        <section><h2>Biggest games left</h2><p class="sub">The {look.city} games that move the odds most.</p><BigGames team={team} now={now} games={games} /></section>
+        <section><h2>Biggest games left</h2><p class="sub">The {look.city} games that move the odds most.</p><BigGames team={team} now={now} games={games} waiting={played && at(last) === "open"} /></section>
       </>}
     </main>
     {isNow && today.next && <WhatIf league={league} season={season} teams={teams} team={team} mode={mode} base={today.modes[mode]} settled={Object.fromEntries(teams.map(t => [t, file.days[last].status[file.teams.indexOf(t)]]))} link={link} />}

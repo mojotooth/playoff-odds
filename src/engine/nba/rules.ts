@@ -14,6 +14,8 @@ export const NBA_RULES: Record<string, NbaRules> = Object.fromEntries([
 ]);
 export const nbaTeams = (r: NbaRules): TeamId[] => Object.values(r.conferences).flatMap(c => Object.values(c).flat());
 export const nbaConference = (r: NbaRules, t: TeamId): TeamId[] => Object.values(r.conferences).map(c => Object.values(c).flat()).find(c => c.includes(t))!;
+/** ESPN's game pages and its standings pick up scoring corrections separately, so point differences can be off by a few. */
+export const DRIFT = 5;
 /** Play-in games sit in the same list but never count in the standings. */
 export const regular = (games: Game[]): Game[] => games.some(g => g.playIn) ? games.filter(g => !g.playIn) : games;
 
@@ -35,7 +37,7 @@ export function nbaRecords(rules: NbaRules, games: Game[]): Map<TeamId, Rec> {
  * Everything but point difference comes from that table, so simulations, listings and final standings share this code.
  */
 export type Winners = () => Uint8Array;
-export function tiebreaker(rules: NbaRules, beat: Uint8Array) {
+export function tiebreaker(rules: NbaRules, beat: Uint8Array, /** Point differences this close count as unsettled. */ slack = 0) {
   const teams = nbaTeams(rules), T = teams.length, id = new Map(teams.map((t, i) => [t, i]));
   const conferences = Object.values(rules.conferences).map(c => Object.values(c).flat().map(t => id.get(t)!)), divisions = Object.values(rules.conferences).map(c => Object.values(c).map(d => d.map(t => id.get(t)!)));
   const confOf = new Uint8Array(T), divOf = new Uint8Array(T);
@@ -60,6 +62,7 @@ export function tiebreaker(rules: NbaRules, beat: Uint8Array) {
         if (val[t] !== val[group[0]]) uneven = true;
       }
       if (!uneven) continue;
+      if (what === 6 && slack && group.some(a => group.some(b => a !== b && Math.abs(val[a] - val[b]) <= slack))) break;
       const order = [...group].sort((a, b) => val[b] - val[a]), v = order.map(t => val[t]);
       for (let i = 0; i < order.length;) { let j = i; while (j < order.length && v[j] === v[i]) j++; split(order.slice(i, j), winners, diff, out); i = j; }
       return;
@@ -82,8 +85,8 @@ export function tiebreaker(rules: NbaRules, beat: Uint8Array) {
 }
 
 /** Places in each conference. With `marginsKnown` false, nothing rests on point difference. */
-export function nbaFinish(rules: NbaRules, games: Game[], marginsKnown = games.every(g => !g.outcome || g.playIn || g.homeGoals !== undefined)): Map<TeamId, NbaFinish> {
-  const recs = nbaRecords(rules, games), T = recs.size, beat = new Uint8Array(T * T), k = tiebreaker(rules, beat);
+export function nbaFinish(rules: NbaRules, games: Game[], marginsKnown = games.every(g => !g.outcome || g.playIn || g.homeGoals !== undefined), slack = 0): Map<TeamId, NbaFinish> {
+  const recs = nbaRecords(rules, games), T = recs.size, beat = new Uint8Array(T * T), k = tiebreaker(rules, beat, slack);
   for (const g of regular(games)) if (g.outcome) { const h = k.id.get(g.home)!, a = k.id.get(g.away)!; beat[g.outcome === "H" ? h * T + a : a * T + h]++; }
   k.teams.forEach((t, i) => { const r = recs.get(t)!; k.rate[i] = r.gp ? r.w / r.gp : 0.5; });
   const diff = marginsKnown ? k.teams.map(t => recs.get(t)!.gf - recs.get(t)!.ga) : null, out = new Map<TeamId, NbaFinish>();

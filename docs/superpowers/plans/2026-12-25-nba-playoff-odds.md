@@ -153,9 +153,15 @@ Each game is won by one side, with chances from home court and point difference 
 
 - Ruling: the big number means the real bracket, with play-in games simulated, so it means the same as in the NHL and MLS.
 - Ruling: one line on the graph. A second would crowd it.
-- Tasks 1 to 7 built on branch `nba`. Next: approval of the look, independent review, go live.
+- Tasks 1 to 7 and the independent review are done on branch `nba`. Next: go live.
 - Rules: records, order, play-in teams and final seeds match the league for 2022-23 to 2025-26. ESPN's game scores and its standings differ by a point or two of point difference for some teams, so the live check allows 5.
 - Proof: no false call in 95,000 small-league endings or 4,157 real ones.
 - Model: teams given about 75% made the playoffs 74% of the time, and 25% came out at 30%. Coin flips scored about the same overall (Brier 0.103 against 0.106) but were lopsided: 25% came out at 10%.
 - Ruling: Golden State and Indiana are yellow, Memphis light blue, Phoenix orange and Portland red, though trucolor lists another color first.
 - Ruling: standings one game behind on the night don't fail the update.
+
+### Independent review
+
+No false claim in 2.29 million endings and 154,044 calls, using a separately written version of the tiebreakers. NHL and MLS output unchanged. Fixed: looking back at the play-in days could say "Clinched a top-six place" for a team that came through the play-in; the standings request now names the regular season; teams locked into the play-in are told so; a place resting on a point difference of 5 or less stays open; settled places read 100% and 0%; a play-in team with no opponent yet no longer has "No games left".
+
+- Deferred: a game cancelled and never replayed would leave the play-in open. It needs a "cancelled" override and percentages in the finish list. It last mattered in 2013.

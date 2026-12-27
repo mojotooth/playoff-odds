@@ -1,5 +1,5 @@
 import { mlsRecords, mlsTeams, type MlsRules } from "../engine/mls/rules.ts";
-import { nbaRecords, nbaTeams, regular, type NbaRules } from "../engine/nba/rules.ts";
+import { DRIFT, nbaRecords, nbaTeams, regular, type NbaRules } from "../engine/nba/rules.ts";
 import { records } from "../engine/record.ts";
 import type { Game, TeamId } from "../engine/types.ts";
 import type { NbaRow } from "./espn.ts";
@@ -87,8 +87,6 @@ export function reconcileMls(rules: MlsRules, espn: Game[] | null, table: TableR
   return problems.length ? { ok: false, problems: problems.map(p => `espn: ${p}`) } : { ok: true, source: "espn", games, notes: [], ...(Object.keys(deductions).length ? { deductions } : {}) };
 }
 
-/** ESPN's game pages and its standings pick up scoring corrections separately, so a few points of difference are expected. */
-const DRIFT = 5;
 /** Like soccer, one feed checked against its own table. Wins and losses must match exactly. */
 export function reconcileNba(rules: NbaRules, espn: Game[] | null, table: NbaRow[], { today = "2000-01-01", last = [] }: Known = {}): Check {
   if (!espn) return { ok: false, problems: ["espn: no data"] };

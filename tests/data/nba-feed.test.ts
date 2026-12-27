@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseEspnDay, type NbaRow } from "../../src/data/espn.ts";
+import { fetchNbaTable, parseEspnDay, type NbaRow } from "../../src/data/espn.ts";
 import { reconcileNba } from "../../src/data/season.ts";
 import { nbaRecords, nbaTeams, NBA_RULES, regular } from "../../src/engine/nba/rules.ts";
 import { asOf } from "../../src/engine/record.ts";
@@ -32,3 +32,8 @@ test("standings one game behind on the night are fine, a day later they aren't",
   expect(reconcileNba(rules, games, before, { today: "2026-03-11" }).ok).toBe(true); expect(reconcileNba(rules, games, before, { today: "2026-03-14" }).ok).toBe(false);
 });
 test("play-in games come along but aren't checked against the standings", () => { const c = reconcileNba(rules, all, table(all), { today: "2026-04-20" }); expect(c.ok && c.games.filter(g => g.playIn).length).toBe(6); });
+test("the standings asked for are always the regular season's", async () => {
+  const asked: string[] = [], was = globalThis.fetch; globalThis.fetch = (async (u: string | URL) => { asked.push(String(u)); return new Response(JSON.stringify({ children: [] })); }) as typeof fetch;
+  try { await fetchNbaTable("2026-27"); } finally { globalThis.fetch = was; }
+  expect(asked[0]).toContain("season=2027"); expect(asked[0]).toContain("seasontype=2");
+});

@@ -32,3 +32,15 @@ test("the play-in days", async ({ page }) => {
   await page.getByLabel("Choose a team").selectOption("ORL"); await expect(page.locator("#least")).toHaveText("In the play-in"); await expect(page.locator("#clinching")).toContainText("Orlando beats Philadelphia"); await expect(page.locator("#root-for")).toContainText("Orlando over Philadelphia");
   await expect(page.getByText("The play-in decides the last two places in the East.")).toBeVisible(); await fits(page);
 });
+test("looking back at the play-in days, nobody is given a top-six place they didn't have", async ({ page }) => {
+  await saved("over-nba")(page);
+  for (const [team, back] of [["POR", ["Got in through the play-in", "Got in through the play-in", "Got in through the play-in", "Got in through the play-in", "In the play-in"]], ["MIA", ["Lost in the play-in", "Lost in the play-in", "Lost in the play-in", "Lost in the play-in", "In the play-in"]], ["DET", Array(5).fill("Finished in the top six")], ["WAS", Array(5).fill("Finished outside the top ten")]] as const) {
+    await open(page, team);
+    for (const [i, text] of back.entries()) { if (i) await page.getByRole("button", { name: "Previous day" }).click(); expect([team, i, await page.locator("#least").textContent()]).toEqual([team, i, text]); }
+  }
+});
+test("settled places read as settled, and a play-in team waits for its opponent", async ({ page }) => {
+  const spot = (n: string) => page.locator(".row", { hasText: n }).locator("b");
+  await late(page); await open(page, "DET"); await expect(spot("Top six, straight in")).toHaveText("100%"); await expect(spot("Lands in the play-in")).toHaveText("0%");
+  await page.unrouteAll(); await playIn(page); await open(page, "CHA"); await expect(page.getByText("The next play-in game isn't set yet.")).toBeVisible();
+});

@@ -90,7 +90,7 @@ export function readMlsTable(json: unknown): TableRow[] {
 
 export interface NbaRow { team: TeamId; w: number; l: number; diff: number }
 export async function fetchNbaTable(season: string): Promise<NbaRow[]> {
-  return readNbaTable(await getJson(`${SITE}/v2/sports/basketball/nba/standings?season=${Number(season.slice(0, 4)) + 1}&level=3`));
+  return readNbaTable(await getJson(`${SITE}/v2/sports/basketball/nba/standings?season=${Number(season.slice(0, 4)) + 1}&seasontype=2&level=3`));
 }
 export function readNbaTable(json: unknown): NbaRow[] {
   const rows: NbaRow[] = [], walk = (t: RawTable): void => {
