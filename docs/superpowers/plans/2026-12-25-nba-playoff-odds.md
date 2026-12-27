@@ -164,4 +164,4 @@ Each game is won by one side, with chances from home court and point difference 
 
 No false claim in 2.29 million endings and 154,044 calls, using a separately written version of the tiebreakers. NHL and MLS output unchanged. Fixed: looking back at the play-in days could say "Clinched a top-six place" for a team that came through the play-in; the standings request now names the regular season; teams locked into the play-in are told so; a place resting on a point difference of 5 or less stays open; settled places read 100% and 0%; a play-in team with no opponent yet no longer has "No games left".
 
-- Deferred: a game cancelled and never replayed would leave the play-in open. It needs a "cancelled" override and percentages in the finish list. It last mattered in 2013.
+- Deferred: a game cancelled and never replayed would leave the play-in open. It needs a "cancelled" override and percentages in the finish list.
